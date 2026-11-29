@@ -2,6 +2,7 @@ set(SOURCES_BACKEND
     # Src/Git/GitWrapperCPP.cpp
     Src/Utilities/windowsManager/borderlesswindowhelper.cpp
     Src/Utilities/windowsManager/TaskbarHelper.cpp
+    Src/Utilities/windowsManager/SingleInstance.cpp
     Src/Utilities/FileManager/FileIO.cpp
     Src/Utilities/NetworkManager/NetworkManager.cpp
     Src/Utilities/UpdateManager/UpdateManager.cpp
@@ -61,6 +62,7 @@ set(HEADERS_BACKEND
     # Src/Git/GitWrapperCPP.h
     Src/Utilities/windowsManager/windowcontroller.hpp
     Src/Utilities/windowsManager/TaskbarHelper.hpp
+    Src/Utilities/windowsManager/SingleInstance.hpp
     Src/Utilities/windowsManager/borderlesswindowhelper.h
     Src/Utilities/FileManager/FileIO.hpp
     Src/Utilities/NetworkManager/NetworkManager.hpp
