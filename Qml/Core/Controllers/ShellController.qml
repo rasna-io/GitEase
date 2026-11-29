@@ -15,6 +15,7 @@ QtObject {
      * ****************************************************************************************/
     required property RepositoryController      repositoryController
     required property NotificationController    notificationController
+    required property StashController           stashController
 
     property          var                   arguments:              ({})
     property          string                selectedPath:           ""
@@ -105,5 +106,19 @@ QtObject {
 
         if (!atStartup)
             root.activateRequested()
+    }
+
+    // Runs a stash action on the latest stash and always tells the user how it went. The command
+    // itself also lands in the Activity list, because the stash controller reports it.
+    function runStash(action, run) {
+        let result = run()
+        if (!result || !result.success) {
+            notificationController.error(result?.errorMessage || `can't ${action} the latest stash`,
+                                         `Stash ${action} failed`, 5000)
+            return
+        }
+
+        let done = { "pop": "popped", "apply": "applied", "drop": "dropped" }[action] || action
+        notificationController.success(`The latest stash was ${done}`, `Stash ${done}`, 4000)
     }
 }
