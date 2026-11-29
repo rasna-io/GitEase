@@ -21,7 +21,6 @@ QtObject {
      * ****************************************************************************************/
     required property RepositoryController      repositoryController
     required property NotificationController    notificationController
-    required property StashController           stashController
 
     property          var                   arguments:              ({})
     property          string                selectedPath:           ""
@@ -69,7 +68,7 @@ QtObject {
             }
         })
 
-        // Each command starts clean: an old --stash-pop must not be seen again.
+        // Each command starts clean: options from an earlier command must not be seen again.
         root.arguments = parsed
         console.log(`[Shell] ${atStartup ? "start" : "handed over"}:`, JSON.stringify(parsed))
 
@@ -115,31 +114,7 @@ QtObject {
         if (!atStartup && parsed["page"] && parsed["page"] !== true)
             root.pageRequested(parsed["page"])
 
-        // Handle stash commands
-        if (parsed["stash-pop"])
-            root.runStash("pop", () => root.stashController?.pop(0))
-
-        if (parsed["stash-apply"])
-            root.runStash("apply", () => root.stashController?.apply(0))
-
-        if (parsed["stash-drop"])
-            root.runStash("drop", () => root.stashController?.remove(0))
-
         if (!atStartup)
             root.activateRequested()
-    }
-
-    // Runs a stash action on the latest stash and always tells the user how it went. The command
-    // itself also lands in the Activity list, because the stash controller reports it.
-    function runStash(action, run) {
-        let result = run()
-        if (!result || !result.success) {
-            notificationController.error(result?.errorMessage || `can't ${action} the latest stash`,
-                                         `Stash ${action} failed`, 5000)
-            return
-        }
-
-        let done = { "pop": "popped", "apply": "applied", "drop": "dropped" }[action] || action
-        notificationController.success(`The latest stash was ${done}`, `Stash ${done}`, 4000)
     }
 }

@@ -161,7 +161,6 @@ QtObject {
     property ShellController shellController: ShellController {
         repositoryController : root.repositoryController
         notificationController: root.notificationController
-        stashController: root.stashController
     }
 
     property NotificationController notificationController: NotificationController {
