@@ -6,6 +6,12 @@ import GitEase_Style
 /*! ***********************************************************************************************
  * ShellController
  * Manages the Commands of cmd
+ *
+ * The same command line is handled in two situations:
+ *  - when GitEase starts (Qt.application.arguments), and
+ *  - when a later launch hands its command to this running GitEase (SingleInstance), so that
+ *    Explorer's right-click actions reuse one window instead of opening many.
+ * A repository that is already open is only selected; a new one is added next to the others.
  * ************************************************************************************************/
 
 QtObject {
@@ -24,6 +30,12 @@ QtObject {
     /* Signals
      * ****************************************************************************************/
 
+    //! A command that was handed over asks for this page (--page=<id>).
+    signal pageRequested(string pageId)
+
+    //! A command was handed over: bring the window to the front.
+    signal activateRequested()
+
     /* Children
      * ****************************************************************************************/
     Component.onCompleted: {
@@ -31,6 +43,15 @@ QtObject {
 
         SingleInstance.markReady()
     }
+
+    property Connections handedOverCommands: Connections {
+        target: SingleInstance
+
+        function onCommandReceived(args) {
+            root.handleArguments(args, false)
+        }
+    }
+
     /* Functions
      * ****************************************************************************************/
 
