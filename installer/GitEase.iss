@@ -49,10 +49,56 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 Source: "{#PackageDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "shell-icons\*.ico"; DestDir: "{app}\shell-icons"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
+
+; Explorer right-click menu: a "GitEase" submenu on a folder and on the background of an open
+; folder, with Open Repository, Commit and Initialize Git Repository. Per-user (HKCU), so it
+; needs no admin rights. %V is the folder in both places.
+; GitEase opens it in the window that is already running (a new repository is added next to the
+; others); see SingleInstance.cpp. Stash and Show Log are not in the menu for now.
+; Each submenu is a self-contained nested "shell" key (empty SubCommands) rather than the
+; HKLM-only CommandStore. Only the GitEaseMenu key is removed on uninstall (uninsdeletekey),
+; never Directory\shell itself. The flags are the ones ShellController.qml reads.
+; deletekey clears a GitEaseMenu key left by an older version before it is written again, so
+; items that a newer version no longer has do not stay in the menu after an upgrade.
+; Every item has an icon (installer\shell-icons\*.ico, plain assets like Res\Images\Logo.ico;
+; Explorer cannot read the app's Font Awesome glyphs), which also lines the item text up.
+; CommandFlags $20 draws a separator line above an item.
+; Windows 11 lists these under "Show more options".
+[Registry]
+; Folder
+Root: HKCU; Subkey: "Software\Classes\Directory\shell\GitEaseMenu"; ValueType: string; ValueName: "MUIVerb"; ValueData: "GitEase"; Flags: deletekey uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\Directory\shell\GitEaseMenu"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\{#MyAppExeName}"
+Root: HKCU; Subkey: "Software\Classes\Directory\shell\GitEaseMenu"; ValueType: string; ValueName: "SubCommands"; ValueData: ""
+Root: HKCU; Subkey: "Software\Classes\Directory\shell\GitEaseMenu\shell\01open"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Open Repository"
+Root: HKCU; Subkey: "Software\Classes\Directory\shell\GitEaseMenu\shell\01open"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\shell-icons\open.ico"
+Root: HKCU; Subkey: "Software\Classes\Directory\shell\GitEaseMenu\shell\01open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""--path=%V"""
+Root: HKCU; Subkey: "Software\Classes\Directory\shell\GitEaseMenu\shell\02commit"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Commit"
+Root: HKCU; Subkey: "Software\Classes\Directory\shell\GitEaseMenu\shell\02commit"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\shell-icons\commit.ico"
+Root: HKCU; Subkey: "Software\Classes\Directory\shell\GitEaseMenu\shell\02commit\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""--page=committing"" ""--path=%V"""
+Root: HKCU; Subkey: "Software\Classes\Directory\shell\GitEaseMenu\shell\03init"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Initialize Git Repository"
+Root: HKCU; Subkey: "Software\Classes\Directory\shell\GitEaseMenu\shell\03init"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\shell-icons\init.ico"
+Root: HKCU; Subkey: "Software\Classes\Directory\shell\GitEaseMenu\shell\03init"; ValueType: dword; ValueName: "CommandFlags"; ValueData: $20
+Root: HKCU; Subkey: "Software\Classes\Directory\shell\GitEaseMenu\shell\03init\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""--init"" ""--path=%V"""
+
+; Folder background
+Root: HKCU; Subkey: "Software\Classes\Directory\Background\shell\GitEaseMenu"; ValueType: string; ValueName: "MUIVerb"; ValueData: "GitEase"; Flags: deletekey uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\Directory\Background\shell\GitEaseMenu"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\{#MyAppExeName}"
+Root: HKCU; Subkey: "Software\Classes\Directory\Background\shell\GitEaseMenu"; ValueType: string; ValueName: "SubCommands"; ValueData: ""
+Root: HKCU; Subkey: "Software\Classes\Directory\Background\shell\GitEaseMenu\shell\01open"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Open Repository"
+Root: HKCU; Subkey: "Software\Classes\Directory\Background\shell\GitEaseMenu\shell\01open"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\shell-icons\open.ico"
+Root: HKCU; Subkey: "Software\Classes\Directory\Background\shell\GitEaseMenu\shell\01open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""--path=%V"""
+Root: HKCU; Subkey: "Software\Classes\Directory\Background\shell\GitEaseMenu\shell\02commit"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Commit"
+Root: HKCU; Subkey: "Software\Classes\Directory\Background\shell\GitEaseMenu\shell\02commit"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\shell-icons\commit.ico"
+Root: HKCU; Subkey: "Software\Classes\Directory\Background\shell\GitEaseMenu\shell\02commit\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""--page=committing"" ""--path=%V"""
+Root: HKCU; Subkey: "Software\Classes\Directory\Background\shell\GitEaseMenu\shell\03init"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Initialize Git Repository"
+Root: HKCU; Subkey: "Software\Classes\Directory\Background\shell\GitEaseMenu\shell\03init"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\shell-icons\init.ico"
+Root: HKCU; Subkey: "Software\Classes\Directory\Background\shell\GitEaseMenu\shell\03init"; ValueType: dword; ValueName: "CommandFlags"; ValueData: $20
+Root: HKCU; Subkey: "Software\Classes\Directory\Background\shell\GitEaseMenu\shell\03init\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""--init"" ""--path=%V"""
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
