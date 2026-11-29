@@ -362,6 +362,21 @@ QtObject {
 
     /* Functions
      * ****************************************************************************************/
+    function currentOperatingSystem() {
+        if (Qt.platform.os === "osx") {
+            return "mac"
+        }
+        return Qt.platform.os
+    }
+
+    function pluginListUrl(page, search) {
+        let url = root.pluginApiBaseUrl + "/plugins?page=" + page
+                + "&os=" + encodeURIComponent(root.currentOperatingSystem())
+        if (search !== "")
+            url += "&search=" + encodeURIComponent(search)
+        return url
+    }
+
     // The catalog returns root-relative paths ("/api/plugins/..."). Image and
     // QNetworkAccessManager need an absolute URL; a leading slash otherwise
     // becomes qrc:/... or a request whose scheme is empty.
@@ -419,13 +434,9 @@ QtObject {
         root.lastFetchedSearch = search
         root.busy              = true
 
-        let url = root.pluginApiBaseUrl + "/plugins?page=" + page
-        if (search !== "")
-            url += "&search=" + encodeURIComponent(search)
-
         root.networkController.sendRequest(
             root.fetchPluginsRequestKey,
-            url,
+            root.pluginListUrl(page, search),
             root.networkController.GET,
             ({}),
             ({})
@@ -445,13 +456,9 @@ QtObject {
         root.lastFetchedSearch = search
         root.busy              = true
 
-        let url = root.pluginApiBaseUrl + "/plugins?page=" + page
-        if (search !== "")
-            url += "&search=" + encodeURIComponent(search)
-
         root.networkController.sendRequest(
             root.fetchPluginsRequestKey,
-            url,
+            root.pluginListUrl(page, search),
             root.networkController.GET,
             ({}),
             ({})
@@ -698,7 +705,8 @@ QtObject {
 
         root.networkController.sendRequest(
             requestKey,
-            root.pluginApiBaseUrl + "/plugins/" + encodeURIComponent(pluginId) + "/download",
+            root.pluginApiBaseUrl + "/plugins/" + encodeURIComponent(pluginId) + "/download"
+                + "?os=" + encodeURIComponent(root.currentOperatingSystem()),
             root.networkController.GET,
             ({}),
             ({})
