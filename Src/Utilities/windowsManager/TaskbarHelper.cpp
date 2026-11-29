@@ -246,5 +246,5 @@ void TaskbarHelper::launchNewInstance(const QString &repoPath)
         return;
 
     QString pathArg = QString("--path=%1").arg(repoPath);
-    QProcess::startDetached(QCoreApplication::applicationFilePath(), {pathArg});
+    QProcess::startDetached(QCoreApplication::applicationFilePath(), {pathArg, "--new-window"});
 }
