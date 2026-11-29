@@ -26,44 +26,84 @@ QtObject {
     /* Children
      * ****************************************************************************************/
     Component.onCompleted: {
-        Qt.application.arguments.forEach(a => {
+        root.handleArguments(Qt.application.arguments, true)
+
+        SingleInstance.markReady()
+    }
+    /* Functions
+     * ****************************************************************************************/
+
+    // Handles one command line. `atStartup` is true for this process' own arguments and false for
+    // a command handed over by a later launch.
+    function handleArguments(list, atStartup) {
+        let parsed = ({})
+        list.forEach(a => {
             if (a.startsWith("--")) {
-                let p = a.substring(2).split("=")
-                root.arguments[p[0]] = p.length > 1 ? p[1] : true
+                let eq = a.indexOf("=")
+                if (eq < 0)
+                    parsed[a.substring(2)] = true
+                else
+                    parsed[a.substring(2, eq)] = a.substring(eq + 1)
             }
         })
 
-        // --path=""
-        if(!root.arguments["path"])
-            return
+        // Each command starts clean: an old --stash-pop must not be seen again.
+        root.arguments = parsed
+        console.log(`[Shell] ${atStartup ? "start" : "handed over"}:`, JSON.stringify(parsed))
 
-        root.selectedPath = repositoryController?.appModel?.fileIO.pathNormalizer(root.arguments["path"])
+        // --path=""
+        if(!parsed["path"]) {
+            if (!atStartup)
+                root.activateRequested()
+            return
+        }
+
+        root.selectedPath = repositoryController?.appModel?.fileIO.pathNormalizer(parsed["path"])
 
         // --init
-        if(root.arguments["init"]) {
-            root.commandExecuted = repositoryController?.gitInit(root.selectedPath)
+        let done = false
+        if(parsed["init"]) {
+            done = !!repositoryController?.gitInit(root.selectedPath)
+
+            // "Initialize" on a folder that already is a repository: just open it.
+            if (!done)
+                done = !!repositoryController?.openRepository(root.selectedPath)
         } else { // --open
-            root.commandExecuted = repositoryController?.openRepository(root.selectedPath)
+            done = !!repositoryController?.openRepository(root.selectedPath)
         }
 
-        if(!root.commandExecuted) {
-            let action = root.arguments["init"] ? "init" : "open"
-            notificationController.error(`can't ${action} ${root.arguments["path"]}`, ` Repository ${action} failed`, 5000)
+        if (atStartup) {
+            root.commandExecuted = done
+        } else if (done) {
+            // Never set back to false here: Main.qml shows the whole application while it is
+            // true, so a failed command must not tear down the window that is already open.
+            root.commandExecuted = true
         }
 
-        // --page=page name is read directly by MainWindow.qml once its pages exist.
+        if(!done) {
+            let action = parsed["init"] ? "init" : "open"
+            notificationController.error(`can't ${action} ${parsed["path"]}`, ` Repository ${action} failed`, 5000)
+            if (!atStartup)
+                root.activateRequested()
+            return
+        }
+
+        // --page=page name. At startup MainWindow.qml reads it itself once its pages exist; for a
+        // command handed over to a window that is already showing, the page is switched here.
+        if (!atStartup && parsed["page"] && parsed["page"] !== true)
+            root.pageRequested(parsed["page"])
 
         // Handle stash commands
-        if (root.arguments["stash-pop"])
-            repositoryController?.gitStash?.pop(0)
+        if (parsed["stash-pop"])
+            root.runStash("pop", () => root.stashController?.pop(0))
 
-        if (root.arguments["stash-apply"])
-            repositoryController?.gitStash?.apply(0)
+        if (parsed["stash-apply"])
+            root.runStash("apply", () => root.stashController?.apply(0))
 
-        if (root.arguments["stash-drop"])
-            repositoryController?.gitStash?.remove(0)
+        if (parsed["stash-drop"])
+            root.runStash("drop", () => root.stashController?.remove(0))
+
+        if (!atStartup)
+            root.activateRequested()
     }
-
-    /* Functions
-     * ****************************************************************************************/
 }
