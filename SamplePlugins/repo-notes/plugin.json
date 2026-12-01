@@ -14,6 +14,8 @@
   "tags": [
     "notes",
     "tasks",
+    "to-do",
+    "branch",
     "repository",
     "dock"
   ],
@@ -23,12 +25,20 @@
       "description": "Add a task, check it off, and bring done tasks back when you need them. The header badge is the number still open."
     },
     {
+      "title": "Edit and tidy tasks",
+      "description": "Click a task to change its text, delete it, or clear every done task at once."
+    },
+    {
       "title": "Reminder for the current branch",
       "description": "Each branch keeps its own short note, so checking the branch out again shows what you left for yourself."
     },
     {
       "title": "Scratch note",
-      "description": "A longer note stays with the repository. It saves as you type and is never committed."
+      "description": "A longer note stays with the repository. It saves as you type, can be copied with one click and is never committed."
+    },
+    {
+      "title": "Search",
+      "description": "The utilities panel filter finds tasks, branch reminders and scratch text."
     }
   ],
   "changelog": [
@@ -37,17 +47,20 @@
       "date": "2026-11-01",
       "notes": [
         "Task list for the open repository, with the open count on the dock.",
+        "Edit or delete a task, and clear done tasks.",
         "A reminder that follows the checked-out branch.",
-        "The free-form note is now a scratch section. Existing notes are kept."
+        "Notes are kept separately for each repository.",
+        "The free-form note is now a scratch section with a copy button. The note from 1.0.0 moves to the first repository you open.",
+        "Tasks and notes appear in the utilities panel search.",
+        "Available on Windows, Linux and macOS (Apple silicon)."
       ]
     },
     {
       "version": "1.0.0",
-      "date": "2026-10-31",
+      "date": "2026-05-29",
       "notes": [
         "First release.",
-        "Notepad dock in the utilities panel.",
-        "A separate note for each repository, saved on this computer."
+        "Notepad dock with one free-form note, saved on this computer."
       ]
     }
   ]

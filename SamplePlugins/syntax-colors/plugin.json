@@ -3,8 +3,54 @@
   "name": "Syntax Colors",
   "version": "1.0.0",
   "apiVersion": "1",
-  "capabilities": ["diff"],
+  "capabilities": [
+    "diff"
+  ],
   "author": "GitEase",
   "description": "Colourful syntax highlighting for 50 languages in the diff view and in Browse Files at This Commit.",
-  "cppEntry": "lib/syntax-colors-plugin"
+  "cppEntry": "lib/syntax-colors-plugin",
+  "long_description": "Syntax Colors highlights source code in the diff view and in Browse Files at This Commit. It knows 50 languages and file types, from C, C++, C#, Java, Kotlin, Swift, Go and Rust to JavaScript, TypeScript, QML, Python, shell, PowerShell, SQL, YAML, Markdown, Dockerfile, CMake and Terraform.\n\nThe language is picked from the file extension or from well-known names such as Makefile, Dockerfile and CMakeLists.txt. Block comments and multi-line strings are followed across lines, and matching brackets are coloured by depth. Colours follow the GitEase theme: One Dark for the dark theme and GitHub Light for the light theme.",
+  "install_guide": "Open a diff or Browse Files at This Commit; supported files are coloured automatically. Switching the GitEase theme switches the colours too.",
+  "tags": [
+    "syntax highlighting",
+    "diff",
+    "code",
+    "languages",
+    "theme"
+  ],
+  "features": [
+    {
+      "title": "50 languages",
+      "description": "Systems, web, scripting, data, config, markup and build languages, including QML, CMake, Dockerfile and Terraform."
+    },
+    {
+      "title": "Detected by name",
+      "description": "Extensions plus well-known file names such as Makefile, Dockerfile, Containerfile and CMakeLists.txt."
+    },
+    {
+      "title": "Multi-line aware",
+      "description": "Block comments, template literals and triple-quoted strings are tracked from line to line."
+    },
+    {
+      "title": "Rainbow brackets",
+      "description": "Nested brackets cycle through three colours so matching pairs are easy to spot."
+    },
+    {
+      "title": "Follows the theme",
+      "description": "One Dark colours on the dark theme and GitHub Light on the light theme."
+    }
+  ],
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-09-28",
+      "notes": [
+        "First release.",
+        "Syntax colours for 50 languages in the diff view and Browse Files at This Commit.",
+        "Multi-line comments and strings, and rainbow brackets.",
+        "One Dark and GitHub Light colours that follow the app theme.",
+        "Available on Windows, Linux and macOS (Apple silicon)."
+      ]
+    }
+  ]
 }

@@ -3,8 +3,59 @@
   "name": "Image Diff",
   "version": "1.0.0",
   "apiVersion": "1",
-  "capabilities": ["diff"],
+  "capabilities": [
+    "diff"
+  ],
   "author": "GitEase",
   "description": "Shows the old and new picture when the selected file is an image, including SVG. Side by side, swipe, and onion skin.",
-  "cppEntry": "lib/image-diff-plugin"
+  "cppEntry": "lib/image-diff-plugin",
+  "long_description": "Image Diff replaces the text diff with a picture viewer when the selected file is an image. It works in the commit graph, the Committing page and rebase, for PNG, JPEG, GIF, WebP, BMP, ICO, SVG and SVGZ files.\n\nCompare the earlier and new versions side by side, drag a divider across them with Swipe, or fade one over the other with Onion skin. Zoom and pan stay in step on both pictures, transparent areas show a checkerboard, and the header shows the size in pixels with any change. SVG files are drawn as vectors so they stay sharp when zoomed.",
+  "install_guide": "Select an image file in a commit or in your changes. Pick Side by side, Swipe or Onion skin at the top of the viewer. Ctrl + scroll (Command + scroll on macOS) or the + and - buttons zoom, dragging pans, and Fit or a double-click resets the view.",
+  "tags": [
+    "image",
+    "diff",
+    "svg",
+    "compare",
+    "viewer"
+  ],
+  "features": [
+    {
+      "title": "Side by side",
+      "description": "The earlier and new pictures next to each other, each fitted to its pane."
+    },
+    {
+      "title": "Swipe",
+      "description": "Drag a divider across the picture to reveal the new version over the earlier one."
+    },
+    {
+      "title": "Onion skin",
+      "description": "A slider fades the new picture over the earlier one to show small changes."
+    },
+    {
+      "title": "Zoom and pan in step",
+      "description": "Zoom up to 800% with Ctrl + scroll (Command + scroll on macOS) or the buttons; both pictures move together. Fit or a double-click resets."
+    },
+    {
+      "title": "Sharp SVG",
+      "description": "SVG and SVGZ files are drawn as vectors at the size shown, so they never look blurry."
+    },
+    {
+      "title": "Size and status",
+      "description": "Pixel dimensions with the old and new size when they differ, a checkerboard behind transparency, and clear messages for added, deleted or unreadable images."
+    }
+  ],
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-11-01",
+      "notes": [
+        "First release.",
+        "Picture viewer for PNG, JPEG, GIF, WebP, BMP, ICO, SVG and SVGZ files.",
+        "Side by side, Swipe and Onion skin modes.",
+        "Linked zoom and pan, Fit and double-click to reset.",
+        "Pixel size with changes, and a checkerboard behind transparent areas.",
+        "Available on Windows, Linux and macOS (Apple silicon)."
+      ]
+    }
+  ]
 }
