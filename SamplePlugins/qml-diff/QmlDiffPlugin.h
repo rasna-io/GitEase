@@ -13,7 +13,7 @@ class QmlDiffPlugin : public QObject, public IDiffPlugin
 public:
     QString      id()      const override { return QStringLiteral("gitease.qml-diff"); }
     QString      name()    const override { return QStringLiteral("QML Diff Highlighter"); }
-    QString      version() const override { return QStringLiteral("1.0.0"); }
+    QString      version() const override { return QStringLiteral("1.0.1"); }
 
     void initialize(IPluginContext* ctx) override;
     void shutdown()                      override {}

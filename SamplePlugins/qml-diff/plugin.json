@@ -1,10 +1,58 @@
 {
   "id": "gitease.qml-diff",
   "name": "QML Diff Highlighter",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "apiVersion": "1",
-  "capabilities": ["diff"],
+  "capabilities": [
+    "diff"
+  ],
   "author": "GitEase",
   "description": "Syntax-highlighted diff view for .qml files.",
-  "cppEntry": "lib/qml-diff-plugin"
+  "cppEntry": "lib/qml-diff-plugin",
+  "long_description": "QML Diff Highlighter colours .qml files in the diff view and in Browse Files at This Commit. Keywords such as import, property, signal and function, value types, type names, property names, signal handlers such as onClicked, strings, numbers, comments and common JavaScript built-ins each get their own colour, so QML changes are easier to read. Block comments are followed across lines. Colours follow the GitEase theme: Dark+ on the dark theme and Light+ on the light theme. Other file types are left to the regular diff.",
+  "install_guide": "Select a .qml file in a commit or in your changes; the diff is coloured automatically. If Syntax Colors is also installed, it covers QML too, so you only need one of them.",
+  "tags": [
+    "qml",
+    "qt",
+    "syntax highlighting",
+    "diff"
+  ],
+  "features": [
+    {
+      "title": "QML syntax colours",
+      "description": "Keywords, value types, type names, property names, signal handlers, strings, numbers and comments in .qml diffs."
+    },
+    {
+      "title": "Readable in both themes",
+      "description": "Dark+ colours on the dark theme and Light+ colours on the light theme."
+    },
+    {
+      "title": "Block comments",
+      "description": "Comments that start with /* are coloured up to the closing */, even across lines."
+    },
+    {
+      "title": "Only for QML",
+      "description": "Handles .qml files and leaves every other file type to the regular diff."
+    }
+  ],
+  "changelog": [
+    {
+      "version": "1.0.1",
+      "date": "2026-11-30",
+      "notes": [
+        "Colours follow the app theme, so built-ins and properties are readable on the light theme.",
+        "Block comments are coloured, including ones that span several lines.",
+        "Value types such as int and string are no longer coloured as property names.",
+        "Available on Windows, Linux and macOS (Apple silicon)."
+      ]
+    },
+    {
+      "version": "1.0.0",
+      "date": "2026-05-29",
+      "notes": [
+        "First release.",
+        "Syntax colours for .qml files in the diff view."
+      ]
+    }
+  ]
 }

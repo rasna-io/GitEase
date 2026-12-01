@@ -3,8 +3,50 @@
   "name": "Stats Page",
   "version": "1.0.0",
   "apiVersion": "1",
-  "capabilities": ["page"],
+  "capabilities": [
+    "page"
+  ],
   "author": "GitEase",
   "description": "Adds a live Stats page to the NavigationRail that demonstrates the plugin event bus.",
-  "cppEntry": "lib/stats-page-plugin"
+  "cppEntry": "lib/stats-page-plugin",
+  "long_description": "Stats Page is a sample for plugin developers. It adds a Stats page to the navigation rail and shows what a page plugin can reach: the number of loaded plugins, the current branch and whether the event bus is connected.\n\nA live feed lists commit.selected, branch.changed and repo.switched events as they happen, newest first, with the last 50 kept. Publish Test Event sends a test.event message that other plugins can subscribe to.",
+  "install_guide": "Open Stats from the navigation rail. Click a commit in the graph, switch branches or open another repository to see events arrive in the feed. Use Publish Test Event to try your own subscribers.",
+  "tags": [
+    "developer",
+    "sample",
+    "event bus",
+    "page",
+    "sdk"
+  ],
+  "features": [
+    {
+      "title": "Navigation rail page",
+      "description": "A full page registered by a plugin, placed after the built-in pages."
+    },
+    {
+      "title": "Live event feed",
+      "description": "commit.selected, branch.changed and repo.switched events with the time they arrived."
+    },
+    {
+      "title": "Publish test event",
+      "description": "Sends test.event on the event bus so you can check your own plugin's subscriptions."
+    },
+    {
+      "title": "Host information",
+      "description": "Plugin ID, number of loaded plugins, current branch and event bus status."
+    }
+  ],
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-07-18",
+      "notes": [
+        "First release.",
+        "Stats page in the navigation rail.",
+        "Live feed of commit, branch and repository events.",
+        "Publish Test Event button.",
+        "Available on Windows, Linux and macOS (Apple silicon)."
+      ]
+    }
+  ]
 }

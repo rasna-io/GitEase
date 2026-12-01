@@ -3,8 +3,44 @@
   "name": "Commit Guard",
   "version": "1.0.0",
   "apiVersion": "1",
-  "capabilities": ["workflow"],
+  "capabilities": [
+    "workflow"
+  ],
   "author": "GitEase",
   "description": "Blocks commits with messages shorter than 10 characters.",
-  "cppEntry": "lib/commit-guard-plugin"
+  "cppEntry": "lib/commit-guard-plugin",
+  "long_description": "Commit Guard checks the commit message before GitEase creates the commit. A message shorter than 10 characters, not counting spaces at the start and end, stops the commit and shows a warning with the length it found. This also applies when you amend.\n\nA message that starts with a lowercase letter is still committed, with a tip that commit messages usually start with a capital letter.",
+  "install_guide": "There is nothing to set up. Commit from the Committing page as usual. If the message is too short, the commit is stopped and a warning says how many characters it has; make the message longer and commit again. Disable the plugin on the Plugins page to commit without the check.",
+  "tags": [
+    "commit",
+    "commit message",
+    "workflow",
+    "quality"
+  ],
+  "features": [
+    {
+      "title": "Minimum message length",
+      "description": "A commit or amend whose message is shorter than 10 characters, after trimming spaces, is stopped before it is created."
+    },
+    {
+      "title": "Clear warning",
+      "description": "The warning says how long the message is and how long it needs to be."
+    },
+    {
+      "title": "Capital letter tip",
+      "description": "A message that starts with a lowercase letter is committed, with a tip about the usual convention."
+    }
+  ],
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-07-18",
+      "notes": [
+        "First release.",
+        "Stops commits whose message is shorter than 10 characters.",
+        "Tip when a message starts with a lowercase letter.",
+        "Available on Windows, Linux and macOS (Apple silicon)."
+      ]
+    }
+  ]
 }

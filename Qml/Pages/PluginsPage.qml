@@ -149,13 +149,13 @@ Page {
                         leftPanel.selectedInstalledMode = -1
                         root.currentMode = ""
                         root.applyCurrentMode()
-                        availableGridView.positionViewAtBeginning()
+                        browseFlick.contentY = 0
                     }
 
                     onInstalledModeSelected: (mode) => {
                         root.currentMode = mode
                         root.applyCurrentMode()
-                        availableGridView.positionViewAtBeginning()
+                        browseFlick.contentY = 0
                     }
 
                     Component.onCompleted: root.browseLeftPanel = leftPanel
@@ -212,120 +212,132 @@ Page {
                             minCardHeight: root.minCardHeight
                         }
 
-                        // Sibling sections only — never nest a GridView inside another
-                        // GridView header (that crashed with 0xc0000005). Available stays
-                        // interactive so delegates recycle; Installed is small so a
-                        // fixed-height non-interactive grid is fine.
-                        RowLayout {
-                            visible: !root.showCatalogSkeleton
-                            Layout.fillWidth: true
-                            Layout.bottomMargin: Style.dp(10)
-                            spacing: Style.dp(8)
-
-                            Label {
-                                text: "Installed"
-                                color: Style.colors.pluginSectionLabel
-                                font.pixelSize: Style.appFont.h4Pt
-                                font.weight: Font.DemiBold
-                                font.family: Style.fontTypes.inter
-                                font.capitalization: Font.AllUppercase
-                                font.letterSpacing: 0.7
-                            }
-
-                            Rectangle {
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: 1
-                                color: Style.colors.pluginDivider
-                            }
-
-                            Label {
-                                text: installedPluginsModel.count + " plugins"
-                                color: Style.colors.pluginSectionMetaText
-                                font.pixelSize: Style.appFont.smallPt
-                                font.family: Style.fontTypes.inter
-                            }
-                        }
-
-                        GridView {
-                            id: installedGridView
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: count === 0
-                                                    ? 0
-                                                    : Math.ceil(count / Math.max(1, columns)) * cellHeight
-                            Layout.bottomMargin: count > 0 ? Style.dp(20) : 0
-                            clip: true
-                            interactive: false
-                            visible: !root.showCatalogSkeleton && count > 0
-                            model: installedPluginsModel
-                            property int columns: Math.max(1, Math.floor(width / root.minCardWidth))
-                            cellWidth: width / columns
-                            cellHeight: root.minCardHeight
-                            delegate: pluginCardDelegate
-                        }
-
-                        RowLayout {
-                            visible: !root.showCatalogSkeleton
-                            Layout.fillWidth: true
-                            Layout.bottomMargin: Style.dp(10)
-                            spacing: Style.dp(8)
-
-                            Label {
-                                text: "Available"
-                                color: Style.colors.pluginSectionLabel
-                                font.pixelSize: Style.appFont.h4Pt
-                                font.weight: Font.DemiBold
-                                font.family: Style.fontTypes.inter
-                                font.capitalization: Font.AllUppercase
-                                font.letterSpacing: 0.7
-                            }
-
-                            Rectangle {
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: 1
-                                color: Style.colors.pluginDivider
-                            }
-
-                            Label {
-                                text: availablePluginsModel.count + " plugins"
-                                color: Style.colors.pluginSectionMetaText
-                                font.pixelSize: Style.appFont.smallPt
-                                font.family: Style.fontTypes.inter
-                            }
-                        }
-
-                        AppLoadingBanner {
-                            Layout.fillWidth: true
-                            Layout.bottomMargin: Style.dp(8)
-                            running: !root.showCatalogSkeleton
-                                     && !!(root.pluginController
-                                           && (root.pluginController.pluginsLoading
-                                               || root.pluginController.busy))
-                            message: root.loadingMessage
-                            pendingCount: root.pluginController?.pluginsPendingCount ?? 0
-                        }
-
-                        GridView {
-                            id: availableGridView
+                        Flickable {
+                            id: browseFlick
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             visible: !root.showCatalogSkeleton
                             clip: true
+                            contentWidth: width
+                            contentHeight: browseColumn.implicitHeight
                             boundsBehavior: Flickable.StopAtBounds
-                            model: availablePluginsModel
-                            cacheBuffer: root.minCardHeight * 4
                             ScrollBar.vertical: ScrollBar {
+                                id: browseScrollBar
                                 policy: ScrollBar.AsNeeded
                             }
 
-                            property int columns: Math.max(1, Math.floor(width / root.minCardWidth))
-                            cellWidth: width / columns
-                            cellHeight: root.minCardHeight
+                            readonly property real scrollGutter: contentHeight > height
+                                                                 ? browseScrollBar.width + Style.dp(4)
+                                                                 : 0
 
                             onContentYChanged: root.loadMoreIfNeeded()
                             onContentHeightChanged: root.loadMoreIfNeeded()
                             onHeightChanged: root.loadMoreIfNeeded()
 
-                            delegate: pluginCardDelegate
+                            ColumnLayout {
+                                id: browseColumn
+                                width: browseFlick.width - browseFlick.scrollGutter
+                                spacing: 0
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Layout.bottomMargin: Style.dp(10)
+                                    spacing: Style.dp(8)
+
+                                    Label {
+                                        text: "Installed"
+                                        color: Style.colors.pluginSectionLabel
+                                        font.pixelSize: Style.appFont.h4Pt
+                                        font.weight: Font.DemiBold
+                                        font.family: Style.fontTypes.inter
+                                        font.capitalization: Font.AllUppercase
+                                        font.letterSpacing: 0.7
+                                    }
+
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        Layout.preferredHeight: 1
+                                        color: Style.colors.pluginDivider
+                                    }
+
+                                    Label {
+                                        text: installedPluginsModel.count + " plugins"
+                                        color: Style.colors.pluginSectionMetaText
+                                        font.pixelSize: Style.appFont.smallPt
+                                        font.family: Style.fontTypes.inter
+                                    }
+                                }
+
+                                GridView {
+                                    id: installedGridView
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: count === 0
+                                                            ? 0
+                                                            : Math.ceil(count / Math.max(1, columns)) * cellHeight
+                                    Layout.bottomMargin: count > 0 ? Style.dp(20) : 0
+                                    clip: true
+                                    interactive: false
+                                    visible: count > 0
+                                    model: installedPluginsModel
+                                    property int columns: Math.max(1, Math.floor(width / root.minCardWidth))
+                                    cellWidth: width / columns
+                                    cellHeight: root.minCardHeight
+                                    delegate: pluginCardDelegate
+                                }
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Layout.bottomMargin: Style.dp(10)
+                                    spacing: Style.dp(8)
+
+                                    Label {
+                                        text: "Available"
+                                        color: Style.colors.pluginSectionLabel
+                                        font.pixelSize: Style.appFont.h4Pt
+                                        font.weight: Font.DemiBold
+                                        font.family: Style.fontTypes.inter
+                                        font.capitalization: Font.AllUppercase
+                                        font.letterSpacing: 0.7
+                                    }
+
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        Layout.preferredHeight: 1
+                                        color: Style.colors.pluginDivider
+                                    }
+
+                                    Label {
+                                        text: availablePluginsModel.count + " plugins"
+                                        color: Style.colors.pluginSectionMetaText
+                                        font.pixelSize: Style.appFont.smallPt
+                                        font.family: Style.fontTypes.inter
+                                    }
+                                }
+
+                                AppLoadingBanner {
+                                    Layout.fillWidth: true
+                                    Layout.bottomMargin: Style.dp(8)
+                                    running: !!(root.pluginController
+                                                && (root.pluginController.pluginsLoading
+                                                    || root.pluginController.busy))
+                                    message: root.loadingMessage
+                                    pendingCount: root.pluginController?.pluginsPendingCount ?? 0
+                                }
+
+                                GridView {
+                                    id: availableGridView
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: Math.ceil(count / Math.max(1, columns)) * cellHeight
+                                    interactive: false
+                                    model: availablePluginsModel
+
+                                    property int columns: Math.max(1, Math.floor(width / root.minCardWidth))
+                                    cellWidth: width / columns
+                                    cellHeight: root.minCardHeight
+
+                                    delegate: pluginCardDelegate
+                                }
+                            }
                         }
                     }
                 }
@@ -436,9 +448,9 @@ Page {
         if (root.fetchingMore || !root.pluginController?.hasMorePages)
             return
 
-        if (availableGridView.atYEnd
-                || availableGridView.contentY + availableGridView.height
-                   >= availableGridView.contentHeight - root.minCardHeight) {
+        if (browseFlick.atYEnd
+                || browseFlick.contentY + browseFlick.height
+                   >= browseFlick.contentHeight - root.minCardHeight) {
             root.loadNextPage()
         }
     }

@@ -37,7 +37,7 @@
     },
     {
       "title": "Your own templates",
-      "description": "Write templates, customize bundled ones and restore the original at any time. They are stored in your roaming app data."
+      "description": "Write templates, customize bundled ones and restore the original at any time. They are saved in the GitEase app data folder on this computer."
     },
     {
       "title": ".gitignore viewer and editor",
@@ -55,17 +55,18 @@
   "changelog": [
     {
       "version": "1.0.0",
-      "date": "2026-10-10",
+      "date": "2026-10-12",
       "notes": [
         "First release.",
         "File tree with status for every file and folder, filters and search.",
         "Ignore files or whole folders by exact path, name, extension or parent folder.",
         "Stop ignoring (with a rule preview) and stop tracking committed files.",
-        "Bundled templates in eight categories, including AI tools and security.",
+        "28 bundled templates in seven categories, including AI tools and security.",
         "Custom templates, customized bundled templates and restore original.",
         "Editable .gitignore view with per-line removal.",
         "Hidden files switch saved between sessions.",
-        "Right-click menus with expand all and collapse all."
+        "Right-click menus with expand all and collapse all.",
+        "Available on Windows, Linux and macOS (Apple silicon)."
       ]
     }
   ]

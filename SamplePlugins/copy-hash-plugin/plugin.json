@@ -3,8 +3,45 @@
   "name": "Copy Hash",
   "version": "1.0.0",
   "apiVersion": "1",
-  "capabilities": ["contextmenu"],
+  "capabilities": [
+    "contextmenu"
+  ],
   "author": "GitEase",
   "description": "Adds Copy Hash options to the commit graph right-click menu.",
-  "cppEntry": "lib/copy-hash-plugin"
+  "cppEntry": "lib/copy-hash-plugin",
+  "long_description": "Copy Hash adds two items to the right-click menu of a commit in the commit graph: Copy Full Hash puts the whole 40-character hash on the clipboard, and Copy Short Hash puts the first 7 characters. A notification shows the hash that was copied.",
+  "install_guide": "Right-click a commit in the commit graph and choose Copy Full Hash or Copy Short Hash. Paste the hash anywhere you need it.",
+  "tags": [
+    "commit",
+    "hash",
+    "clipboard",
+    "context menu",
+    "commit graph"
+  ],
+  "features": [
+    {
+      "title": "Copy Full Hash",
+      "description": "Copies the complete commit hash from the commit graph right-click menu."
+    },
+    {
+      "title": "Copy Short Hash",
+      "description": "Copies the first 7 characters, the short form most Git tools show."
+    },
+    {
+      "title": "Copy confirmation",
+      "description": "A notification shows exactly which hash is on the clipboard."
+    }
+  ],
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-07-18",
+      "notes": [
+        "First release.",
+        "Copy Full Hash and Copy Short Hash in the commit graph right-click menu.",
+        "Notification with the copied hash.",
+        "Available on Windows, Linux and macOS (Apple silicon)."
+      ]
+    }
+  ]
 }
