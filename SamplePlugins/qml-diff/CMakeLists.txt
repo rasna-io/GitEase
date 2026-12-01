@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(QmlDiffPlugin VERSION 1.0.0 LANGUAGES CXX)
+project(QmlDiffPlugin VERSION 1.0.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -30,7 +30,7 @@ add_library(qml-diff-plugin SHARED
 
 set_target_properties(qml-diff-plugin PROPERTIES PREFIX "")
 
-qt_add_resources(qml-diff-plugin "plugin_qml"
+qt_add_resources(qml-diff-plugin "qml_diff_qml"
     PREFIX "/gitease.qml-diff"
     FILES
         qml/QmlColorizer.qml
