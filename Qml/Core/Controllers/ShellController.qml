@@ -22,6 +22,12 @@ QtObject {
     required property RepositoryController      repositoryController
     required property NotificationController    notificationController
 
+    readonly property string stashAction: {
+        const argument = Qt.application.arguments.find(a => a.startsWith("--stash="))
+        return argument ? argument.substring("--stash=".length) : ""
+    }
+    readonly property bool stashOnly: root.stashAction !== ""
+
     property          var                   arguments:              ({})
     property          string                selectedPath:           ""
     property          bool                  commandExecuted:        false
