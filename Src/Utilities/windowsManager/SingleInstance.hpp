@@ -77,6 +77,10 @@ public:
     //! QML is ready for commands: deliver everything that arrived so far.
     Q_INVOKABLE void markReady();
 
+    //! Opens a repository in GitEase, on a page (e.g. "committing"), the same way an Explorer
+    //! right-click command does: in the running GitEase if there is one.
+    Q_INVOKABLE void openInGitEase(const QString &path, const QString &page);
+
 signals:
     //! Arguments (without the executable path) of a launch that was handed to this instance.
     void commandReceived(const QStringList &arguments);
