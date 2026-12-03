@@ -50,6 +50,12 @@ public:
     //! True for a launch that asked for its own window (--new-window).
     static bool newWindowRequested(const QStringList &arguments);
 
+    //! True for a launch from Explorer's stash items (--stash=<create|pop|apply|list>). It neither
+    //! hands its command over nor becomes the main instance, so later right-click commands do not
+    //! end up in a process that only shows a stash window. See ExplorerWindow for how its window
+    //! stays in front of the Explorer window it came from.
+    static bool stashWindowRequested(const QStringList &arguments);
+
     //! True for a launch that should be handed to a running instance: it carries --path=... and
     //! did not ask for its own window. A plain launch (double-click) is never handed over.
     static bool wantsForwarding(const QStringList &arguments);
