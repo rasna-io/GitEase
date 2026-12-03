@@ -28,6 +28,7 @@ constexpr int kMaxArguments         = 16;
 constexpr int kMaxArgumentLength    = 4096;
 
 const QString kNewWindowFlag = QStringLiteral("--new-window");
+const QString kStashPrefix   = QStringLiteral("--stash=");
 const QString kArgsKey       = QStringLiteral("args");
 
 bool hasPathArgument(const QStringList &arguments)
@@ -73,9 +74,19 @@ bool SingleInstance::newWindowRequested(const QStringList &arguments)
     return arguments.contains(kNewWindowFlag);
 }
 
+bool SingleInstance::stashWindowRequested(const QStringList &arguments)
+{
+    for (const QString &argument : arguments) {
+        if (argument.startsWith(kStashPrefix))
+            return true;
+    }
+    return false;
+}
+
 bool SingleInstance::wantsForwarding(const QStringList &arguments)
 {
-    return !newWindowRequested(arguments) && hasPathArgument(arguments);
+    return !newWindowRequested(arguments) && !stashWindowRequested(arguments)
+           && hasPathArgument(arguments);
 }
 
 QByteArray SingleInstance::encodeCommand(const QStringList &arguments)
@@ -122,6 +133,9 @@ std::unique_ptr<KDSingleApplication> SingleInstance::makeSingleApplication()
 
 bool SingleInstance::handOverOrStart(const QStringList &arguments)
 {
+    if (stashWindowRequested(arguments))
+        return false;
+
     connect(qApp, &QCoreApplication::aboutToQuit, this, [this]() {
         m_quitting = true;
         if (m_takeOverTimer)
