@@ -4,11 +4,13 @@
 
 #include <QCoreApplication>
 #include <QDebug>
+#include <QDir>
 #include <QGuiApplication>
 #include <QJSEngine>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QProcess>
 #include <QTimer>
 
 #include <utility>
@@ -232,4 +234,18 @@ void SingleInstance::onMessageReceived(const QByteArray &message)
         emit commandReceived(*arguments);
     else
         m_pending.append(*arguments);
+}
+
+void SingleInstance::openInGitEase(const QString &path, const QString &page)
+{
+    QStringList arguments;
+    if (!page.isEmpty())
+        arguments << QStringLiteral("--page=") + page;
+    arguments << QStringLiteral("--path=") + QDir::toNativeSeparators(path);
+
+#ifdef Q_OS_WIN
+    // That launch hands its command to the running GitEase, which may then come to the front.
+    AllowSetForegroundWindow(ASFW_ANY);
+#endif
+    QProcess::startDetached(QCoreApplication::applicationFilePath(), arguments);
 }
