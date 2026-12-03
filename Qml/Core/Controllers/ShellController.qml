@@ -76,7 +76,9 @@ QtObject {
 
         // Each command starts clean: options from an earlier command must not be seen again.
         root.arguments = parsed
-        console.log(`[Shell] ${atStartup ? "start" : "handed over"}:`, JSON.stringify(parsed))
+
+        if (atStartup && root.stashOnly)
+            return
 
         // --path=""
         if(!parsed["path"]) {
