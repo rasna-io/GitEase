@@ -125,4 +125,25 @@ QtObject {
         if (!atStartup)
             root.activateRequested()
     }
+
+    // For --stash=<action>: opens the repository of --path for the controllers only (it is not
+    // added to the app's repositories or recent list).
+    // Returns { path, name } of the repository, or { error } with a message to show.
+    function prepareStash() {
+        const action = root.stashAction
+        if (["create", "pop", "apply", "list"].indexOf(action) < 0)
+            return { error: qsTr("Unknown stash action \"%1\"").arg(action) }
+
+        const path = root.arguments["path"]
+        if (!path || path === true)
+            return { error: qsTr("No folder was given") }
+
+        const normalized = repositoryController.appModel.fileIO.pathNormalizer(path)
+        const opened = repositoryController.open(normalized)
+        if (!opened.success)
+            return { error: qsTr("%1 is not a Git repository").arg(path) }
+
+        const parts = normalized.split("/").filter(part => part.length > 0)
+        return { path: normalized, name: parts.length > 0 ? parts[parts.length - 1] : normalized }
+    }
 }
