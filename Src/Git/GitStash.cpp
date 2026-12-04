@@ -808,13 +808,24 @@ GitResult GitStash::pop(int index, bool reinstateIndex)
         options.flags |= GIT_STASH_APPLY_REINSTATE_INDEX;
     }
 
-    int result = git_stash_pop(activeRepo(), index, &options);
+    int result = git_stash_apply(activeRepo(), index, &options);
 
     if (result != GIT_OK) {
         return GitResult(false, QVariant(), QString("Failed to pop stash: %1").arg(git_error_last()->message));
     }
 
     emitGitCommand(GitCommandText::stashPop(index, reinstateIndex));
+
+    if (indexHasConflicts(activeRepo())) {
+        return GitResult(false, QVariant(),
+                         "The stash was applied with conflicts and kept in the stash list. "
+                         "Resolve the conflicts, then drop the stash.");
+    }
+
+    if (git_stash_drop(activeRepo(), index) != GIT_OK) {
+        return GitResult(false, QVariant(),
+                         QString("The stash was applied but could not be removed: %1").arg(git_error_last()->message));
+    }
 
     return GitResult(true, QVariant(), "Stash popped successfully.");
 }
