@@ -226,6 +226,10 @@ ApplicationWindow {
 
         Component.onCompleted: {
             uiSession.windowController.window = window
+            
+            if (window.stashOnly)
+                return
+
             Qt.callLater(function() {
                 uiSession.updateController.checkForUpdatesOnStartup()
             })
