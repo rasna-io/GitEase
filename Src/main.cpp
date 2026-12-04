@@ -10,6 +10,7 @@
 #include <Logger/QmlBridge.h>
 
 #include "Git/Async/GitAsyncRunner.h"
+#include "ExplorerWindow.hpp"
 #include "SingleInstance.hpp"
 
 int main(int argc, char *argv[])
@@ -28,10 +29,15 @@ int main(int argc, char *argv[])
 
     auto *singleInstance = SingleInstance::instance();
     singleInstance->setParent(&app);
+
     if (SingleInstance::stashWindowRequested(app.arguments())) {
         app.setQuitOnLastWindowClosed(false);
 
+        auto *explorerWindow = ExplorerWindow::instance();
+        explorerWindow->setParent(&app);
+        explorerWindow->rememberForegroundExplorer();
     }
+
     if (singleInstance->handOverOrStart(app.arguments())) {
         git_libgit2_shutdown();
         return 0;
