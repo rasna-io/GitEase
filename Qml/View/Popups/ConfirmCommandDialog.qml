@@ -23,6 +23,8 @@ IPopup {
 
     //! Anything the caller needs back in confirmed(), e.g. which stash index was being dropped.
     property var context: null
+    property string iconText:       Style.icons.warning
+    property color  iconColor:      Style.colors.error
 
     /* Signals
      * ****************************************************************************************/
@@ -60,11 +62,11 @@ IPopup {
                 spacing: 8
 
                 Text {
-                    text: Style.icons.warning
+                    text: root.iconText
                     font.family: Style.fontTypes.font6Pro
                     font.styleName: "Solid"
                     font.pixelSize: Style.appFont.mediumPt
-                    color: Style.colors.error
+                    color: root.iconColor
                 }
 
                 Text {
