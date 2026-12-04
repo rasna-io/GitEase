@@ -88,6 +88,10 @@ Root: HKCU; Subkey: "Software\Classes\Directory\shell\GitEaseMenu\shell\03init";
 Root: HKCU; Subkey: "Software\Classes\Directory\shell\GitEaseMenu\shell\03init"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\shell-icons\init.ico"
 Root: HKCU; Subkey: "Software\Classes\Directory\shell\GitEaseMenu\shell\03init"; ValueType: dword; ValueName: "CommandFlags"; ValueData: $20
 Root: HKCU; Subkey: "Software\Classes\Directory\shell\GitEaseMenu\shell\03init\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""--init"" ""--path=%V"""
+Root: HKCU; Subkey: "Software\Classes\Directory\shell\GitEaseMenu\shell\04stashChanges"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Stash Changes..."
+Root: HKCU; Subkey: "Software\Classes\Directory\shell\GitEaseMenu\shell\04stashChanges"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\shell-icons\create.ico"
+Root: HKCU; Subkey: "Software\Classes\Directory\shell\GitEaseMenu\shell\04stashChanges"; ValueType: dword; ValueName: "CommandFlags"; ValueData: $20
+Root: HKCU; Subkey: "Software\Classes\Directory\shell\GitEaseMenu\shell\04stashChanges\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""--stash=create"" ""--path=%V"""
 
 ; Folder background
 Root: HKCU; Subkey: "Software\Classes\Directory\Background\shell\GitEaseMenu"; ValueType: string; ValueName: "MUIVerb"; ValueData: "GitEase"; Flags: deletekey uninsdeletekey
@@ -103,6 +107,10 @@ Root: HKCU; Subkey: "Software\Classes\Directory\Background\shell\GitEaseMenu\she
 Root: HKCU; Subkey: "Software\Classes\Directory\Background\shell\GitEaseMenu\shell\03init"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\shell-icons\init.ico"
 Root: HKCU; Subkey: "Software\Classes\Directory\Background\shell\GitEaseMenu\shell\03init"; ValueType: dword; ValueName: "CommandFlags"; ValueData: $20
 Root: HKCU; Subkey: "Software\Classes\Directory\Background\shell\GitEaseMenu\shell\03init\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""--init"" ""--path=%V"""
+Root: HKCU; Subkey: "Software\Classes\Directory\Background\shell\GitEaseMenu\shell\04stashChanges"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Stash Changes..."
+Root: HKCU; Subkey: "Software\Classes\Directory\Background\shell\GitEaseMenu\shell\04stashChanges"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\shell-icons\create.ico"
+Root: HKCU; Subkey: "Software\Classes\Directory\Background\shell\GitEaseMenu\shell\04stashChanges"; ValueType: dword; ValueName: "CommandFlags"; ValueData: $20
+Root: HKCU; Subkey: "Software\Classes\Directory\Background\shell\GitEaseMenu\shell\04stashChanges\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""--stash=create"" ""--path=%V"""
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
