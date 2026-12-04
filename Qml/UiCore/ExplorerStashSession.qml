@@ -88,6 +88,7 @@ QtObject {
         popup.stashCreated.connect(() => created = true)
         root.whenClosed(popup, () => created ? root.finish(qsTr("Stash created"), "success")
                                              : Qt.quit())
+        ExplorerWindow.blockWhileOpen(popup)
         popup.show()
     }
 
@@ -156,6 +157,7 @@ QtObject {
         root.popups.identityPromptPopup.hostItem = root.popups.addStashPopup.contentItem
 
         root.whenClosed(window, () => Qt.quit())
+        ExplorerWindow.blockWhileOpen(window)
         window.show()
     }
 
@@ -172,6 +174,7 @@ QtObject {
         })
 
         root.whenClosed(window, () => Qt.quit())
+        ExplorerWindow.blockWhileOpen(window)
         window.showResult(options)
     }
 
