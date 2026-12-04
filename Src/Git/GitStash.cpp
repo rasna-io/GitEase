@@ -18,6 +18,21 @@
 #include <QFileInfo>
 #include <QSet>
 
+namespace {
+
+bool indexHasConflicts(git_repository *repo)
+{
+    git_index *index = nullptr;
+    if (git_repository_index(&index, repo) != GIT_OK)
+        return false;
+
+    const bool conflicts = git_index_read(index, 1) == GIT_OK && git_index_has_conflicts(index);
+    git_index_free(index);
+    return conflicts;
+}
+
+} // namespace
+
 GitStash::GitStash(QObject *parent)
     : IGitController{parent}
 {}
@@ -754,6 +769,11 @@ GitResult GitStash::apply(int index, bool reinstateIndex)
     }
 
     emitGitCommand(GitCommandText::stashApply(index, reinstateIndex));
+
+    if (indexHasConflicts(activeRepo())) {
+        return GitResult(false, QVariant(),
+                         "The stash was applied with conflicts. Resolve them in the conflicted files.");
+    }
 
     return GitResult(true, QVariant(), "Stash applied successfully.");
 }
