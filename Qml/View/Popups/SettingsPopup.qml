@@ -405,6 +405,13 @@ IPopup {
                                             isInPopup: true
                                         },
                                         {
+                                            targetProvider: function() { return showExplorerStashResult },
+                                            icon: Style.icons.archive,
+                                            title: "Explorer Stash Results",
+                                            description: "On: after Stash Pop or Stash Apply from the Explorer right-click menu, a window shows what happened, with a button to open the repository in GitEase. Off: a short message is shown instead. A failed pop or apply is always shown. \"Don't show this again\" in that window turns this off.",
+                                            isInPopup: true
+                                        },
+                                        {
                                             targetProvider: function() { return defaultPath },
                                             icon: Style.icons.folder,
                                             title: "Default Path",
