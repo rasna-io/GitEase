@@ -26,6 +26,8 @@ IPopup {
     property string iconText:       Style.icons.warning
     property color  iconColor:      Style.colors.error
     property string cancelText:     qsTr("Cancel")
+    property color  confirmColor:   Style.colors.error
+    property bool   confirmVisible: true
 
     /* Signals
      * ****************************************************************************************/
@@ -181,6 +183,7 @@ IPopup {
 
                 Button {
                     id: confirmButton
+                    visible: root.confirmVisible
                     text: root.confirmText
                     Layout.preferredWidth: 130
                     Layout.alignment: Qt.AlignVCenter
@@ -191,8 +194,8 @@ IPopup {
 
                     background: Rectangle {
                         implicitHeight: 32
-                        color: confirmButton.hovered ? Qt.darker(Style.colors.error, 1.15)
-                                                     : Style.colors.error
+                        color: confirmButton.hovered ? Qt.darker(root.confirmColor, 1.15)
+                                                     : root.confirmColor
                         radius: 5
                     }
 
