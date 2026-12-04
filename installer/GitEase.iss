@@ -92,6 +92,9 @@ Root: HKCU; Subkey: "Software\Classes\Directory\shell\GitEaseMenu\shell\04stashC
 Root: HKCU; Subkey: "Software\Classes\Directory\shell\GitEaseMenu\shell\04stashChanges"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\shell-icons\create.ico"
 Root: HKCU; Subkey: "Software\Classes\Directory\shell\GitEaseMenu\shell\04stashChanges"; ValueType: dword; ValueName: "CommandFlags"; ValueData: $20
 Root: HKCU; Subkey: "Software\Classes\Directory\shell\GitEaseMenu\shell\04stashChanges\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""--stash=create"" ""--path=%V"""
+Root: HKCU; Subkey: "Software\Classes\Directory\shell\GitEaseMenu\shell\05stashPop"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Stash Pop"
+Root: HKCU; Subkey: "Software\Classes\Directory\shell\GitEaseMenu\shell\05stashPop"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\shell-icons\pop.ico"
+Root: HKCU; Subkey: "Software\Classes\Directory\shell\GitEaseMenu\shell\05stashPop\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""--stash=pop"" ""--path=%V"""
 
 ; Folder background
 Root: HKCU; Subkey: "Software\Classes\Directory\Background\shell\GitEaseMenu"; ValueType: string; ValueName: "MUIVerb"; ValueData: "GitEase"; Flags: deletekey uninsdeletekey
@@ -111,6 +114,9 @@ Root: HKCU; Subkey: "Software\Classes\Directory\Background\shell\GitEaseMenu\she
 Root: HKCU; Subkey: "Software\Classes\Directory\Background\shell\GitEaseMenu\shell\04stashChanges"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\shell-icons\create.ico"
 Root: HKCU; Subkey: "Software\Classes\Directory\Background\shell\GitEaseMenu\shell\04stashChanges"; ValueType: dword; ValueName: "CommandFlags"; ValueData: $20
 Root: HKCU; Subkey: "Software\Classes\Directory\Background\shell\GitEaseMenu\shell\04stashChanges\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""--stash=create"" ""--path=%V"""
+Root: HKCU; Subkey: "Software\Classes\Directory\Background\shell\GitEaseMenu\shell\05stashPop"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Stash Pop"
+Root: HKCU; Subkey: "Software\Classes\Directory\Background\shell\GitEaseMenu\shell\05stashPop"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\shell-icons\pop.ico"
+Root: HKCU; Subkey: "Software\Classes\Directory\Background\shell\GitEaseMenu\shell\05stashPop\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""--stash=pop"" ""--path=%V"""
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
