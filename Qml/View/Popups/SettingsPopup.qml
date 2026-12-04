@@ -483,6 +483,21 @@ IPopup {
                                     color: Style.colors.primaryBorder
                                 }
 
+                                CheckboxItem {
+                                    id: showExplorerStashResult
+                                    Layout.fillWidth: true
+                                    title: "Explorer Stash Results"
+                                    description: "Show the result of Stash Pop and Stash Apply from the Explorer right-click menu"
+                                    checked: root.appSettings?.generalSettings?.showExplorerStashResult ?? true
+                                }
+
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 2
+                                    Layout.alignment: Qt.AlignHCenter
+                                    color: Style.colors.primaryBorder
+                                }
+
                                 PathSelectorItem {
                                     id: defaultPath
                                     Layout.fillWidth: true
@@ -1052,6 +1067,7 @@ IPopup {
         root.appSettings.generalSettings.showStashNodes = displayStashNodes.checked
         root.appSettings.generalSettings.autoUpdate = autoUpdate.checked
         root.appSettings.generalSettings.alwaysAskRemote = alwaysAskRemote.checked
+        root.appSettings.generalSettings.showExplorerStashResult = showExplorerStashResult.checked
         root.appSettings.generalSettings.defaultPath = defaultPath.text
         if(theme.cmb.displayText.length > 0) {
             root.appSettings.appearanceSettings.currentTheme = theme.cmb.displayText
@@ -1082,6 +1098,7 @@ IPopup {
         displayStashNodes.checked = root.appSettings?.generalSettings?.showStashNodes
         autoUpdate.checked = root.appSettings?.generalSettings?.autoUpdate ?? true
         alwaysAskRemote.checked = root.appSettings?.generalSettings?.alwaysAskRemote ?? false
+        showExplorerStashResult.checked = root.appSettings?.generalSettings?.showExplorerStashResult ?? true
         defaultPath.text = root.appSettings.generalSettings.defaultPath
 
         // A theme that no longer exists (a deleted custom palette) shows as the default one.
