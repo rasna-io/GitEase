@@ -25,6 +25,7 @@ IPopup {
     property var context: null
     property string iconText:       Style.icons.warning
     property color  iconColor:      Style.colors.error
+    property string cancelText:     qsTr("Cancel")
 
     /* Signals
      * ****************************************************************************************/
@@ -146,7 +147,7 @@ IPopup {
                 }
 
                 Button {
-                    text: qsTr("Cancel")
+                    text: root.cancelText
                     Layout.preferredWidth: 100
                     Layout.alignment: Qt.AlignVCenter
                     topPadding: 6
