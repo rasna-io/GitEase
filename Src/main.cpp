@@ -28,7 +28,10 @@ int main(int argc, char *argv[])
 
     auto *singleInstance = SingleInstance::instance();
     singleInstance->setParent(&app);
+    if (SingleInstance::stashWindowRequested(app.arguments())) {
+        app.setQuitOnLastWindowClosed(false);
 
+    }
     if (singleInstance->handOverOrStart(app.arguments())) {
         git_libgit2_shutdown();
         return 0;
