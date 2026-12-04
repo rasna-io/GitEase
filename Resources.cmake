@@ -306,6 +306,7 @@ set(RESOURCES_POPUPS
     Qml/View/Popups/CommitAmendPopup.qml
     Qml/View/Popups/ConfirmCommandDialog.qml
     Qml/View/Popups/CommandResultWindow.qml         # ConfirmCommandDialog in a window of its own, to report a result
+    Qml/View/Popups/StashListWindow.qml             # The Stashes dock in a window (Explorer's "Stash List...")
     Qml/View/Popups/IdentityPromptPopup.qml         # "Who is making this commit?" when git has no name and email
     Qml/View/Popups/UseAsDefaultDialog.qml          # "Use as default" when the repository has its own user
     Qml/View/Popups/RemoteTargetPopup.qml           # Choose the remote for push/pull/tag when the upstream does not say
