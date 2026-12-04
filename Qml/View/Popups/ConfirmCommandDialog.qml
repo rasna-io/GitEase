@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Controls.Material
 import QtQuick.Layouts
 
 import GitEase
@@ -28,6 +29,9 @@ IPopup {
     property string cancelText:     qsTr("Cancel")
     property color  confirmColor:   Style.colors.error
     property bool   confirmVisible: true
+
+    property string checkboxText:   ""
+    property alias  checkboxChecked: footerCheckbox.checked
 
     /* Signals
      * ****************************************************************************************/
@@ -143,6 +147,24 @@ IPopup {
                 Layout.topMargin: 12
                 Layout.bottomMargin: 12
                 spacing: 8
+
+                CheckBox {
+                    id: footerCheckbox
+                    visible: root.checkboxText.length > 0
+                    Layout.alignment: Qt.AlignVCenter
+                    padding: 0
+                    text: root.checkboxText
+
+                    font.family: Style.fontTypes.inter
+                    font.pixelSize: Style.appFont.smallPt
+
+                    Material.accent: Style.colors.accent
+                    Material.foreground: Style.colors.foreground
+
+                    palette {
+                        text: Style.colors.foreground
+                    }
+                }
 
                 Item {
                     Layout.fillWidth: true
