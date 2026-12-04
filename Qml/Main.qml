@@ -30,12 +30,14 @@ ApplicationWindow {
     property bool contentReady: false
     property bool revealed: false
 
+    readonly property bool stashOnly: uiSession?.shellController?.stashOnly ?? false
+
 
     /* Object Properties
      * ****************************************************************************************/
     width: 523
     height: 475
-    visible: window.contentReady
+    visible: window.contentReady && !window.stashOnly
     opacity: Style.windowOpacitySupported ? 0 : 1
     color: Style.colors.primaryBackground
     title: qsTr("GitEase")
@@ -48,6 +50,9 @@ ApplicationWindow {
         if(!Style.windowOpacitySupported) {
             window.contentItem.opacity = 0
         }
+
+        if (window.stashOnly)
+            Qt.callLater(explorerStash.start)
     }
 
     /* Functions
@@ -227,6 +232,12 @@ ApplicationWindow {
         }
     }
 
+    ExplorerStashSession {
+        id: explorerStash
+        session: uiSession
+        popups: popupsLoader.item
+    }
+
     Binding {
         target: uiSession.notificationController
         property: "overlayHost"
@@ -244,7 +255,8 @@ ApplicationWindow {
     Loader {
         id: popupsLoader
 
-        readonly property bool needsPopupsNow: uiSession?.shellController?.commandExecuted ?? false
+        readonly property bool needsPopupsNow: (uiSession?.shellController?.commandExecuted ?? false)
+                                               || window.stashOnly
 
         active: window.revealed || openRepositoryTransition.opening || popupsLoader.needsPopupsNow
         asynchronous: !popupsLoader.needsPopupsNow
@@ -268,6 +280,8 @@ ApplicationWindow {
         id: mainContentLoader
         anchors.fill: parent
         opacity: 0
+
+        active: !window.stashOnly
 
         sourceComponent: uiSession?.shellController.commandExecuted
                          ? mainApplicationComponent : welcomeFlowComponent
