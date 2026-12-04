@@ -56,10 +56,14 @@ Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
 ; Explorer right-click menu: a "GitEase" submenu on a folder and on the background of an open
-; folder, with Open Repository, Commit and Initialize Git Repository. Per-user (HKCU), so it
-; needs no admin rights. %V is the folder in both places.
-; GitEase opens it in the window that is already running (a new repository is added next to the
-; others); see SingleInstance.cpp. Stash and Show Log are not in the menu for now.
+; folder, with Open Repository, Commit, Initialize Git Repository and the stash items.
+; Per-user (HKCU), so it needs no admin rights. %V is the folder in both places.
+; Open/Commit/Initialize use the GitEase that is already running (a new repository is added
+; next to the others); see SingleInstance.cpp.
+; The stash items (--stash=<action>) never open the main window; see ExplorerStashSession.qml.
+; "Stash Changes..." and "Stash List..." show the app's create-stash form and stash list in a
+; window of their own; "Stash Pop" and "Stash Apply" run on the latest stash and show the
+; result. Dropping a stash is done in "Stash List...", where it asks first.
 ; Each submenu is a self-contained nested "shell" key (empty SubCommands) rather than the
 ; HKLM-only CommandStore. Only the GitEaseMenu key is removed on uninstall (uninsdeletekey),
 ; never Directory\shell itself. The flags are the ones ShellController.qml reads.
