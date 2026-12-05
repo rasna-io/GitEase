@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Controls.Material
 import QtQuick.Layouts
 
 import GitEase
@@ -23,6 +24,14 @@ IPopup {
 
     //! Anything the caller needs back in confirmed(), e.g. which stash index was being dropped.
     property var context: null
+    property string iconText:       Style.icons.warning
+    property color  iconColor:      Style.colors.error
+    property string cancelText:     qsTr("Cancel")
+    property color  confirmColor:   Style.colors.error
+    property bool   confirmVisible: true
+
+    property string checkboxText:   ""
+    property alias  checkboxChecked: footerCheckbox.checked
 
     /* Signals
      * ****************************************************************************************/
@@ -60,11 +69,11 @@ IPopup {
                 spacing: 8
 
                 Text {
-                    text: Style.icons.warning
+                    text: root.iconText
                     font.family: Style.fontTypes.font6Pro
                     font.styleName: "Solid"
                     font.pixelSize: Style.appFont.mediumPt
-                    color: Style.colors.error
+                    color: root.iconColor
                 }
 
                 Text {
@@ -139,12 +148,30 @@ IPopup {
                 Layout.bottomMargin: 12
                 spacing: 8
 
+                CheckBox {
+                    id: footerCheckbox
+                    visible: root.checkboxText.length > 0
+                    Layout.alignment: Qt.AlignVCenter
+                    padding: 0
+                    text: root.checkboxText
+
+                    font.family: Style.fontTypes.inter
+                    font.pixelSize: Style.appFont.smallPt
+
+                    Material.accent: Style.colors.accent
+                    Material.foreground: Style.colors.foreground
+
+                    palette {
+                        text: Style.colors.foreground
+                    }
+                }
+
                 Item {
                     Layout.fillWidth: true
                 }
 
                 Button {
-                    text: qsTr("Cancel")
+                    text: root.cancelText
                     Layout.preferredWidth: 100
                     Layout.alignment: Qt.AlignVCenter
                     topPadding: 6
@@ -178,6 +205,7 @@ IPopup {
 
                 Button {
                     id: confirmButton
+                    visible: root.confirmVisible
                     text: root.confirmText
                     Layout.preferredWidth: 130
                     Layout.alignment: Qt.AlignVCenter
@@ -188,8 +216,8 @@ IPopup {
 
                     background: Rectangle {
                         implicitHeight: 32
-                        color: confirmButton.hovered ? Qt.darker(Style.colors.error, 1.15)
-                                                     : Style.colors.error
+                        color: confirmButton.hovered ? Qt.darker(root.confirmColor, 1.15)
+                                                     : root.confirmColor
                         radius: 5
                     }
 

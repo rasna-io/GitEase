@@ -182,6 +182,29 @@ run_step libssh2 "${LIBSSH2_VERSION}"
 run_step libgit2 "${LIBGIT2_VERSION}"
 run_step libarchive "${LIBARCHIVE_VERSION}"
 
+# --- KDSingleApplication ---
+echo "======= Building KDSingleApplication ======="
+QT_DIR="${QT_DIR:-$(find /opt/Qt "$HOME/Qt" -maxdepth 2 -type d -name gcc_64 2>/dev/null | sort -V | tail -n 1)}"
+echo "  Qt: $QT_DIR"
+download_if_missing \
+    "https://github.com/KDAB/KDSingleApplication/archive/refs/tags/v1.2.1.tar.gz" \
+    "KDSingleApplication-1.2.1.tar.gz"
+cd "$BUILD" && tar xf KDSingleApplication-1.2.1.tar.gz
+cd "$BUILD/KDSingleApplication-1.2.1"
+rm -rf build
+cmake -B build \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_PREFIX_PATH="$QT_DIR" \
+    -DKDSingleApplication_QT6=ON \
+    -DKDSingleApplication_STATIC=ON \
+    -DKDSingleApplication_EXAMPLES=OFF \
+    -DKDSingleApplication_TESTS=OFF \
+    -DKDSingleApplication_DOCS=OFF
+cmake --build build --parallel
+mkdir -p "$EXT/kdsingleapplication/lib/Linux"
+cp build/lib/libkdsingleapplication-qt6.a "$EXT/kdsingleapplication/lib/Linux/"
+echo "KDSingleApplication done"
+
 echo ""
 echo "======= All done! ======="
 newest=$(cat "$EXT"/*/lib/Linux/*.a | grep -aoE '__isoc23_[a-z]+' | head -1 || true)

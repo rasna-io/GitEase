@@ -342,6 +342,14 @@ Rectangle {
 
     /* Children
      * ****************************************************************************************/
+    Connections {
+        target: root.uiSession ? root.uiSession.shellController : null
+
+        function onPageRequested(pageId) {
+            root.switchToPageById(pageId)
+        }
+    }
+
     ColumnLayout {
         anchors.fill: parent
         spacing: 0
