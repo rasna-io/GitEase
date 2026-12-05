@@ -233,6 +233,14 @@ ApplicationWindow {
         value: window.Overlay.overlay
     }
 
+    Connections {
+        target: uiSession.shellController
+
+        function onActivateRequested() {
+            uiSession.windowController.activate()
+        }
+    }
+
     Loader {
         id: popupsLoader
 

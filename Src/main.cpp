@@ -10,6 +10,7 @@
 #include <Logger/QmlBridge.h>
 
 #include "Git/Async/GitAsyncRunner.h"
+#include "SingleInstance.hpp"
 
 int main(int argc, char *argv[])
 {
@@ -25,12 +26,23 @@ int main(int argc, char *argv[])
     QGuiApplication app(argc, argv);
     app.setApplicationVersion(QStringLiteral(GITEASE_VERSION));
 
+    auto *singleInstance = SingleInstance::instance();
+    singleInstance->setParent(&app);
+
+    if (singleInstance->handOverOrStart(app.arguments())) {
+        git_libgit2_shutdown();
+        return 0;
+    }
+
     Log::Config logConfig;
     logConfig.appName = QStringLiteral("GitEase");
     Log::Logger::instance().start(logConfig);
     Log::registerQmlTypes();
 
     LOGGER_INFO("App") << "GitEase" << GITEASE_VERSION << "started";
+
+    LOGGER_INFO("App") << "right-click commands: this is"
+                       << (singleInstance->isMainInstance() ? "the main instance" : "a separate window");
 
     app.setWindowIcon(QIcon(":/GitEase/Resources/Images/LogoSVG.svg"));
 
