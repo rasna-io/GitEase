@@ -51,6 +51,7 @@ PluginDetailCard {
         clip: true
 
         BusyWaiter {
+            accentColor: Style.colors.accent
             compact: true
             anchors.centerIn: parent
             width: Style.dp(40)

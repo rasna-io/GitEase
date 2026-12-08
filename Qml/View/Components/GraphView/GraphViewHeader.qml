@@ -340,8 +340,8 @@ RowLayout {
             id: pushBusyIndicator
             compact: true
             anchors.centerIn: parent
-            width: 30
-            height: 30
+            width: Style.dp(16)
+            height: Style.dp(16)
             running: pushBtnHeader.isBusy
             visible: pushBtnHeader.isBusy
         }

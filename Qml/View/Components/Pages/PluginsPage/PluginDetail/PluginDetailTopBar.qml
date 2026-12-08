@@ -116,6 +116,7 @@ Rectangle {
         }
 
         BusyWaiter {
+            accentColor: Style.colors.accent
             compact: true
             visible: root.busy
             running: visible

@@ -88,7 +88,7 @@ RowLayout {
                 running: root.busy
                 implicitWidth: 18
                 implicitHeight: 18
-                accentColor: Style.colors.onAccentText
+                accentColor: btn.hovered && btn.enabled ? Style.colors.onAccentText : Style.colors.accent
             }
 
             Text {

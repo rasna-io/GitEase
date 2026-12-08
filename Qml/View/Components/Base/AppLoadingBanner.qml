@@ -41,6 +41,7 @@ Item {
             spacing: Style.dp(10)
 
             BusyWaiter {
+                accentColor: Style.colors.accent
                 compact: true
                 Layout.preferredWidth: Style.dp(16)
                 Layout.preferredHeight: Style.dp(16)
