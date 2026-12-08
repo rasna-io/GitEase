@@ -51,6 +51,8 @@ QtObject {
     //! Names of the registered custom themes, in registration order.
     property          var           customThemeNames:           []
 
+    property          color         repositoryColor:             "transparent"
+
     property          bool          reducedMotion:               false
 
     readonly property bool          motionEnabled:               !style.reducedMotion
