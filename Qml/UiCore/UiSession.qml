@@ -14,7 +14,9 @@ QtObject {
      * ****************************************************************************************/
     property AppModel             appModel:             AppModel {}
 
-    property GitStateNotifier     gitStateNotifier:     GitStateNotifier {}
+    property GitStateNotifier     gitStateNotifier:     GitStateNotifier {
+        onRepositoryChanged: root.terminalController.refreshRepositoryState()
+    }
 
     property IdentityGuard        identityGuard:        IdentityGuard {
         userProfileController: root.userProfileController
@@ -179,6 +181,12 @@ QtObject {
         onGitCommandGenerated: function(command){
             activityController.addActivity(command)
             gitStateNotifier.reportCommand(command)
+        }
+
+        onInteractiveProgressChanged: {
+            root.terminalController.setApplicationOperation(
+                        interactiveGitDirectory,
+                        interactiveProgress !== "" ? "REBASING " + interactiveProgress : "")
         }
     }
 
