@@ -8,9 +8,10 @@ import GitEase_Style_Impl
 
 /*! ***********************************************************************************************
  * BusyWaiter
- * The app's busy indicator.
- *  - Default: a panel overlay that fills its parent with the spinner rings and a message.
- *  - compact: just the spinning ring, sized like any item (16px by default), for buttons, rows and
+ * The app's busy indicator: the GitEase "G" mark writing itself in (see LogoMark), in the colour of
+ * the open repository, or the theme accent when none is open.
+ *  - Default: a panel overlay that fills its parent with the animated mark and a message.
+ *  - compact: just the animated mark, sized like any item (16px by default), for buttons, rows and
  *    headers. It fades out while not running, like a BusyIndicator.
  * ************************************************************************************************/
 
@@ -22,11 +23,41 @@ Rectangle {
     property alias  message:     messageText.text
     property bool   running:     true
     property bool   compact:     false
-    property color  accentColor: Style.colors.accent
+    property color  accentColor: Style.repositoryColor.a > 0 ? root.legibleColor(Style.repositoryColor)
+                                                             : Style.colors.accent
 
     readonly property bool panelAnimating:   root.running && root.visible && !root.compact
     readonly property bool compactAnimating: root.running && root.visible && root.compact
     readonly property real compactSize:      Math.min(root.width, root.height)
+    readonly property real trackBoost:       Style.theme === Style.Light ? 1.0 : 1.8
+
+    /* Functions
+     * ****************************************************************************************/
+    //! Relative luminance of a colour, as WCAG defines it.
+    function luminance(c) {
+        const channel = v => v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
+        return 0.2126 * channel(c.r) + 0.7152 * channel(c.g) + 0.0722 * channel(c.b)
+    }
+
+    //! Repository colours range from pale yellows to deep blues. Darkens (on light backgrounds) or
+    //! lightens (on dark ones) the colour, keeping its hue, until it has the 3:1 contrast with the
+    //! theme's background that WCAG asks of graphics.
+    function legibleColor(c) {
+        const background = root.luminance(Style.colors.primaryBackground)
+        const onLight = background > 0.5
+        const limit = onLight ? (background + 0.05) / 3 - 0.05
+                              : 3 * (background + 0.05) - 0.05
+        const hue = Math.max(c.hslHue, 0)
+        let lightness = c.hslLightness
+        let result = Qt.hsla(hue, c.hslSaturation, lightness, 1)
+
+        while (lightness > 0 && lightness < 1
+               && (onLight ? root.luminance(result) > limit : root.luminance(result) < limit)) {
+            lightness = Math.max(0, Math.min(1, lightness + (onLight ? -0.02 : 0.02)))
+            result = Qt.hsla(hue, c.hslSaturation, lightness, 1)
+        }
+        return result
+    }
 
     /* Object Properties
      * ****************************************************************************************/
@@ -45,278 +76,47 @@ Rectangle {
         }
     }
 
-    /* Internal SpinnerRing Component
-     * ****************************************************************************************/
-    Component {
-        id: spinnerRingComponent
-
-        Canvas {
-            id: ringCanvas
-
-            property real radius: 36
-            property real lineWidth: 3
-            property real globalAlpha: 0.9
-            property real trackAlpha: 0.08
-            property bool clockwise: true
-            property real angle: 0
-            property real arcSpan: Math.PI * 1.1
-            property real spanFrom: Math.PI * 1.4
-            property real spanTo: Math.PI * 0.8
-            property int  rotateDuration: 2200
-            property int  spanDuration: 1800
-            property bool running: true
-            property color ringColor: root.accentColor
-
-            onAngleChanged: requestPaint()
-            onArcSpanChanged: requestPaint()
-            onRadiusChanged: requestPaint()
-            onLineWidthChanged: requestPaint()
-            onRingColorChanged: requestPaint()
-
-            onPaint: {
-                var ctx = getContext("2d")
-                ctx.clearRect(0, 0, width, height)
-
-                // Track
-                ctx.beginPath()
-                ctx.arc(width / 2, height / 2, radius, 0, Math.PI * 2)
-                ctx.strokeStyle = ringColor
-                ctx.globalAlpha = trackAlpha
-                ctx.lineWidth = lineWidth
-                ctx.stroke()
-
-                // Arc
-                var start = clockwise ? angle : -angle
-                ctx.beginPath()
-                ctx.arc(width / 2, height / 2, radius, start, start + arcSpan)
-                ctx.strokeStyle = ringColor
-                ctx.globalAlpha = globalAlpha
-                ctx.lineWidth = lineWidth
-                ctx.lineCap = "round"
-                ctx.stroke()
-            }
-
-            NumberAnimation on angle {
-                from: 0
-                to: Math.PI * 2
-                duration: ringCanvas.rotateDuration
-                loops: Animation.Infinite
-                easing.type: Easing.Linear
-                running: ringCanvas.running && ringCanvas.visible
-            }
-
-            SequentialAnimation on arcSpan {
-                running: ringCanvas.running && ringCanvas.visible
-                loops: Animation.Infinite
-
-                NumberAnimation {
-                    to: ringCanvas.spanFrom
-                    duration: ringCanvas.spanDuration
-                    easing.type: Easing.InOutSine
-                }
-                NumberAnimation {
-                    to: ringCanvas.spanTo
-                    duration: ringCanvas.spanDuration
-                    easing.type: Easing.InOutSine
-                }
-            }
-        }
-    }
-
     /* Children
      * ****************************************************************************************/
 
-    // Compact: the outer ring alone, plus the counter-rotating middle ring once there is room.
-    Item {
-        id: compactSpinner
-
-        readonly property real lineWidth:   Math.max(1.5, width * 0.11)
-        readonly property real outerRadius: width / 2 - lineWidth / 2 - 0.5
-
+    // Compact: the mark alone, filling the item.
+    Loader {
         anchors.centerIn: parent
         width: root.compactSize
         height: root.compactSize
+        active: root.compact
         visible: root.compact
 
-        Loader {
-            anchors.fill: parent
-            active: root.compact
-            sourceComponent: spinnerRingComponent
-            onLoaded: {
-                item.running = Qt.binding(function() { return root.compactAnimating })
-                item.radius = Qt.binding(function() { return compactSpinner.outerRadius })
-                item.lineWidth = Qt.binding(function() { return compactSpinner.lineWidth })
-                item.globalAlpha = 0.95
-                item.trackAlpha = 0.15
-                item.clockwise = true
-                item.arcSpan = Math.PI * 1.1
-                item.spanFrom = Math.PI * 1.4
-                item.spanTo = Math.PI * 0.6
-                item.rotateDuration = 1100
-                item.spanDuration = 1200
-            }
-        }
-
-        Loader {
-            anchors.fill: parent
-            active: root.compact && compactSpinner.width >= 24
-            sourceComponent: spinnerRingComponent
-            onLoaded: {
-                item.running = Qt.binding(function() { return root.compactAnimating })
-                item.radius = Qt.binding(function() { return compactSpinner.outerRadius * 0.55 })
-                item.lineWidth = Qt.binding(function() { return compactSpinner.lineWidth * 0.85 })
-                item.globalAlpha = 0.6
-                item.trackAlpha = 0.0
-                item.clockwise = false
-                item.arcSpan = Math.PI * 0.9
-                item.spanFrom = Math.PI * 0.6
-                item.spanTo = Math.PI * 1.1
-                item.rotateDuration = 900
-                item.spanDuration = 1200
-            }
+        sourceComponent: LogoMark {
+            color: root.accentColor
+            running: root.compactAnimating
+            drawDuration: 650
+            holdDuration: 120
+            // Small marks get a stronger track so the letter still reads.
+            trackOpacity: (root.compactSize < 24 ? 0.22 : 0.16) * root.trackBoost
         }
     }
 
-    // Panel: the full spinner and message.
+    // Panel: the mark and message.
     Column {
         id: busyColumn
         anchors.centerIn: parent
-        spacing: 10
+        spacing: 16
         width: Math.min(parent.width, 360)
         visible: !root.compact
 
-        Item {
-            id: spinnerRoot
-            width: 120
-            height: 120
+        Loader {
             anchors.horizontalCenter: parent.horizontalCenter
+            width: 72
+            height: 72
+            active: !root.compact
 
-            Rectangle {
-                anchors.centerIn: parent
-                width: 90
-                height: 90
-                radius: 45
+            sourceComponent: LogoMark {
                 color: root.accentColor
-                opacity: 0
-
-                SequentialAnimation on opacity {
-                    running: root.panelAnimating
-                    loops: Animation.Infinite
-
-                    NumberAnimation {
-                        to: 0.08
-                        duration: 1000
-                        easing.type: Easing.InOutSine
-                    }
-                    NumberAnimation {
-                        to: 0.00
-                        duration: 1000
-                        easing.type: Easing.InOutSine
-                    }
-                }
-            }
-
-            Loader {
-                anchors.fill: parent
-                sourceComponent: spinnerRingComponent
-                active: !root.compact
-                onLoaded: {
-                    item.running = Qt.binding(function() {
-                        return root.panelAnimating
-                    })
-                    item.radius = 36
-                    item.lineWidth = 3
-                    item.globalAlpha = 0.9
-                    item.trackAlpha = 0.08
-                    item.clockwise = true
-                    item.arcSpan = Math.PI * 1.1
-                    item.spanFrom = Math.PI * 1.4
-                    item.spanTo = Math.PI * 0.8
-                    item.rotateDuration = 2200
-                    item.spanDuration = 1800
-                }
-            }
-
-            Loader {
-                anchors.fill: parent
-                sourceComponent: spinnerRingComponent
-                active: !root.compact
-                onLoaded: {
-                    item.running = Qt.binding(function() {
-                        return root.panelAnimating
-                    })
-                    item.radius = 27
-                    item.lineWidth = 3
-                    item.globalAlpha = 0.65
-                    item.trackAlpha = 0.06
-                    item.clockwise = false
-                    item.arcSpan = Math.PI * 0.9
-                    item.spanFrom = Math.PI * 0.6
-                    item.spanTo = Math.PI * 1.1
-                    item.rotateDuration = 1500
-                    item.spanDuration = 1800
-                }
-            }
-
-            Loader {
-                anchors.fill: parent
-                sourceComponent: spinnerRingComponent
-                active: !root.compact
-                onLoaded: {
-                    item.running = Qt.binding(function() {
-                        return root.panelAnimating
-                    })
-                    item.radius = 17
-                    item.lineWidth = 2.5
-                    item.globalAlpha = 0.45
-                    item.trackAlpha = 0.06
-                    item.clockwise = true
-                    item.arcSpan = Math.PI * 0.7
-                    item.spanFrom = Math.PI * 1.0
-                    item.spanTo = Math.PI * 0.5
-                    item.rotateDuration = 1100
-                    item.spanDuration = 1800
-                }
-            }
-
-            Rectangle {
-                anchors.centerIn: parent
-                width: 10
-                height: 10
-                radius: 5
-                color: root.accentColor
-
-                SequentialAnimation on scale {
-                    running: root.panelAnimating
-                    loops: Animation.Infinite
-
-                    NumberAnimation {
-                        to: 1.5
-                        duration: 700
-                        easing.type: Easing.InOutSine
-                    }
-                    NumberAnimation {
-                        to: 1.0
-                        duration: 700
-                        easing.type: Easing.InOutSine
-                    }
-                }
-
-                SequentialAnimation on opacity {
-                    running: root.panelAnimating
-                    loops: Animation.Infinite
-
-                    NumberAnimation {
-                        to: 0.4
-                        duration: 700
-                        easing.type: Easing.InOutSine
-                    }
-                    NumberAnimation {
-                        to: 1.0
-                        duration: 700
-                        easing.type: Easing.InOutSine
-                    }
-                }
+                running: root.panelAnimating
+                drawDuration: 950
+                holdDuration: 220
+                trackOpacity: 0.12 * root.trackBoost
             }
         }
 
