@@ -61,6 +61,7 @@ Rectangle {
 
             // Simple waiter only — not the marketplace card grid (that belongs on PluginsPage).
             BusyWaiter {
+                accentColor: Style.colors.accent
                 anchors.fill: parent
                 visible: pluginLoader.status === Loader.Loading
                 running: visible
