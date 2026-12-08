@@ -55,6 +55,7 @@ set(SOURCES_BACKEND
 
     Src/Terminal/TerminalManager.cpp
     Src/Terminal/ShellSession.cpp
+    Src/Terminal/FirstLineIndent.cpp
 )
 
 set(HEADERS_BACKEND
@@ -132,6 +133,7 @@ set(HEADERS_BACKEND
 
     Src/Terminal/TerminalManager.h
     Src/Terminal/ShellSession.h
+    Src/Terminal/FirstLineIndent.h
 )
 
 if(UNIX AND NOT APPLE)
