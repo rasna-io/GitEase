@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Layouts
 
 import GitEase
 import GitEase_Style
@@ -30,10 +29,13 @@ DetachablePanel {
     property TerminalSession    activeSession: null
     property int                fontSize: 13
     property TerminalController terminalController: null
-    property string             currentPath: terminalController.workingDirectory + "$ "
+    property string             currentPath: root.terminalController?.workingDirectory ?? ""
+    property string             gitState: root.terminalController?.repositoryState ?? ""
     property string             prompt: terminalController ? terminalController.username + "@" + terminalController.hostname + ":"
                                 : "user@host:~$ "
     property bool               commandRunning: root.terminalController?.busy ?? false
+    //! The output line holding the current selection, copied by Ctrl+C in the command line
+    property TextEdit           outputSelection: null
 
     /* Object Properties
      * ****************************************************************************************/
@@ -96,6 +98,50 @@ DetachablePanel {
         }
     }
 
+    function escapeHtml(text) {
+        return String(text ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;")
+                                 .replace(/>/g, "&gt;").replace(/"/g, "&quot;")
+    }
+
+    function span(text, color) {
+        return "<span style=\"color:" + color + "\">" + root.escapeHtml(text) + "</span>"
+    }
+
+    //! One terminal line as rich text, so it wraps inside the panel as a single block.
+    //! pre-wrap keeps the spacing of git's output (indentation, aligned columns).
+    function lineHtml(inner) {
+        return "<div style=\"white-space:pre-wrap\">" + inner + "</div>"
+    }
+
+    //! user@host:path (STATE)$ - the git state shows only while an operation is in progress
+    function promptHtml(gitState) {
+        let html = root.span(root.prompt, Style.colors.terminalUserAndHost)
+                 + root.span(root.currentPath, Style.colors.terminalWorkDir)
+
+        if (gitState) {
+            const conflict  = gitState === "CONFLICT" || gitState.endsWith("|CONFLICT")
+            const operation = conflict ? gitState.replace(/\|?CONFLICT$/, "") : gitState
+
+            html += root.span(" (" + operation + (conflict && operation !== "" ? "|" : ""),
+                              Style.colors.terminalGitState)
+            if (conflict)
+                html += root.span("CONFLICT", Style.colors.terminalAnsiRed)
+            html += root.span(")", Style.colors.terminalGitState)
+        }
+
+        return "<b>" + html + root.span("$ ", Style.colors.terminalWorkDir) + "</b>"
+    }
+
+    function segmentsHtml(segments) {
+        let html = ""
+        for (let i = 0; i < segments.count; ++i) {
+            const segment = segments.get(i)
+            html += root.span(segment.text, root.resolveColor(segment.color))
+        }
+
+        return html
+    }
+
     //! Maps the ANSI colors emitted by the backend (dark-theme hex values) to the theme palette
     function resolveColor(c) {
         switch (String(c).toLowerCase()) {
@@ -143,90 +189,75 @@ DetachablePanel {
                 // Output rows
                 Repeater {
                     model: root.activeSession ? root.activeSession.output : null
-                    delegate: Row {
+                    // A command line (prompt and the command typed) or a line of its output
+                    delegate: TextEdit {
+                        id: outputLine
+
                         width: contentColumn.width
-                        spacing: 0
+                        textFormat: TextEdit.RichText
+                        text: root.lineHtml(model.segments.count === 0
+                                            ? root.promptHtml(model.gitState ?? "")
+                                              + root.span(model.text ?? "", Style.colors.terminalCommand)
+                                            : root.segmentsHtml(model.segments))
+                        color: Style.colors.terminalCommand
+                        font.family: Style.fontTypes.jetBrainsMono
+                        font.pixelSize: root.fontSize
+                        wrapMode: TextEdit.WrapAnywhere
+                        readOnly: true
+                        selectByMouse: true
+                        // Typing always goes to the command line; Ctrl+C there copies a selection made here
+                        activeFocusOnPress: false
+                        persistentSelection: true
 
-                        property var rowSegments: model.segments
-                        property var rowText: model.text
+                        onSelectedTextChanged: {
+                            if (outputLine.selectedText === "")
+                                return
 
-                        // Row showing the entered command, not visible for the outputs of the command
-                        Row {
-                            visible: rowSegments.count === 0
-
-                            Text {
-                                width: implicitWidth
-                                text: root.prompt
-                                color: Style.colors.terminalUserAndHost
-                                font.family: Style.fontTypes.jetBrainsMono
-                                font.pixelSize: root.fontSize
-                                font.bold: true
-                            }
-
-                            Text {
-                                width: implicitWidth
-                                text: root.currentPath
-                                color: Style.colors.terminalWorkDir
-                                font.family: Style.fontTypes.jetBrainsMono
-                                font.pixelSize: root.fontSize
-                                font.bold: true
-                            }
-
-                            TextEdit {
-                                width: implicitWidth
-                                text: rowText
-                                color: Style.colors.terminalCommand
-                                font.family: Style.fontTypes.jetBrainsMono
-                                font.pixelSize: root.fontSize
-                                wrapMode: TextEdit.WrapAnywhere
-                                readOnly: true
-                            }
-                        }
-
-                        Repeater {
-                            model: rowSegments
-
-                            delegate: TextEdit {
-                                text: model.text
-                                color: root.resolveColor(model.color)
-                                font.family: Style.fontTypes.jetBrainsMono
-                                font.pixelSize: root.fontSize
-                                wrapMode: TextEdit.WrapAnywhere
-                                readOnly: true
-                            }
+                            // One selection at a time, as in a console
+                            if (root.outputSelection && root.outputSelection !== outputLine)
+                                root.outputSelection.deselect()
+                            root.outputSelection = outputLine
                         }
                     }
                 }
 
-                // Input row
-                RowLayout {
-                    width: contentColumn.width
-                    spacing: 0
+                // Input row, laid out like a console: the prompt wraps like any other line, the
+                // command starts right after it and wraps back to the left edge
+                Item {
+                    id: inputRow
 
-                    Text {
-                        id: promptLabel
-                        text: root.prompt
-                        color: Style.colors.terminalUserAndHost
-                        font.family: Style.fontTypes.jetBrainsMono
-                        font.pixelSize: root.fontSize
-                        font.bold: true
-                        visible: !root.commandRunning
+                    //! Where the prompt's text ends, re-read whenever its layout can change
+                    readonly property rect promptEnd: {
+                        promptEdit.width
+                        promptEdit.text
+                        promptEdit.contentHeight
+                        return promptEdit.positionToRectangle(promptEdit.length)
                     }
+                    //! False when not even a character fits after the prompt: the command then
+                    //! starts on the next line
+                    readonly property bool commandAfterPrompt: inputRow.width - inputRow.promptEnd.x >= root.fontSize
 
-                    Text {
-                        text: root.currentPath
-                        color: Style.colors.terminalWorkDir
+                    width: contentColumn.width
+                    height: root.commandRunning ? 20 : Math.max(promptEdit.height, cmdTextInput.y + cmdTextInput.height)
+
+                    TextEdit {
+                        id: promptEdit
+                        width: parent.width
+                        visible: !root.commandRunning
+                        textFormat: TextEdit.RichText
+                        text: root.lineHtml(root.promptHtml(root.gitState))
                         font.family: Style.fontTypes.jetBrainsMono
                         font.pixelSize: root.fontSize
-                        font.bold: true
-                        visible: !root.commandRunning
+                        wrapMode: TextEdit.WrapAnywhere
+                        readOnly: true
+                        selectByMouse: false
+                        activeFocusOnPress: false
                     }
 
                     // Busy waiter, showing while command is running
                     Item {
                         visible: root.commandRunning
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 20
+                        anchors.fill: parent
 
                         Row {
                             anchors.verticalCenter: parent.verticalCenter
@@ -253,19 +284,17 @@ DetachablePanel {
                         }
                     }
 
-                    TextInput {
+                    // As wide as the terminal and laid over the prompt's last line; only its first
+                    // line is indented past the prompt, so the lines it wraps onto start at the edge
+                    TextEdit {
                         id: cmdTextInput
-                        Layout.fillWidth: true
-                        color: Style.colors.terminalCommand
-                        font.family: Style.fontTypes.jetBrainsMono
-                        font.pixelSize: root.fontSize
-                        cursorVisible: true
-                        selectByMouse: true
-                        focus: true
-                        wrapMode: TextInput.WrapAnywhere
-                        visible: !root.commandRunning
 
-                        Keys.onReturnPressed: {
+                        function showText(value) {
+                            cmdTextInput.text = value
+                            cmdTextInput.cursorPosition = cmdTextInput.length
+                        }
+
+                        function runCommand() {
                             if (text.trim() === "") return
 
                             const session = root.activeSession
@@ -278,7 +307,8 @@ DetachablePanel {
 
                             session.output.append({
                                 segments: [],
-                                text: cmdTextInput.text
+                                text: cmdTextInput.text,
+                                gitState: root.gitState
                             })
 
                             root.terminalController.sendCommand(text)
@@ -287,6 +317,44 @@ DetachablePanel {
                             cmdTextInput.text = ""
                             session.historyCursor = -1
                         }
+
+                        y: inputRow.commandAfterPrompt ? inputRow.promptEnd.y : promptEdit.height
+                        width: inputRow.width
+                        textFormat: TextEdit.PlainText
+                        color: Style.colors.terminalCommand
+                        font.family: Style.fontTypes.jetBrainsMono
+                        font.pixelSize: root.fontSize
+                        cursorVisible: true
+                        selectByMouse: true
+                        focus: true
+                        wrapMode: TextEdit.WrapAnywhere
+                        visible: !root.commandRunning
+
+                        // A command is one line: a pasted line break becomes a space
+                        onTextChanged: {
+                            if (!/[\r\n\u2029]/.test(cmdTextInput.text))
+                                return
+
+                            const position = cmdTextInput.cursorPosition
+                            cmdTextInput.text = cmdTextInput.text.replace(/\r\n|[\r\n\u2029]/g, " ")
+                            cmdTextInput.cursorPosition = Math.min(position, cmdTextInput.length)
+                        }
+
+                        FirstLineIndent {
+                            document: cmdTextInput.textDocument
+                            indent: inputRow.commandAfterPrompt ? inputRow.promptEnd.x : 0
+                        }
+
+                        Keys.onPressed: function(event) {
+                            if (event.matches(StandardKey.Copy) && cmdTextInput.selectedText === ""
+                                    && root.outputSelection && root.outputSelection.selectedText !== "") {
+                                root.outputSelection.copy()
+                                event.accepted = true
+                            }
+                        }
+
+                        Keys.onReturnPressed: cmdTextInput.runCommand()
+                        Keys.onEnterPressed:  cmdTextInput.runCommand()
 
                         Keys.onTabPressed: {
                             // TODO
@@ -298,7 +366,7 @@ DetachablePanel {
                             if (session.history.count === 0) return
                             if (session.historyCursor < session.history.count - 1)
                                 session.historyCursor++
-                            cmdTextInput.text = session.history.get(session.history.count - 1 - session.historyCursor).text
+                            cmdTextInput.showText(session.history.get(session.history.count - 1 - session.historyCursor).text)
                         }
 
                         Keys.onDownPressed: {
@@ -309,10 +377,24 @@ DetachablePanel {
                                 return
                             }
                             session.historyCursor--
-                            cmdTextInput.text = session.history.get(session.history.count - 1 - session.historyCursor).text
+                            cmdTextInput.showText(session.history.get(session.history.count - 1 - session.historyCursor).text)
                         }
                     }
                 }
+            }
+        }
+        // A click anywhere in the terminal puts the caret in the command line. The press then goes
+        // on to what is under it, so a click in the command line still places the caret there and
+        // the output stays selectable.
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton
+
+            onPressed: function(mouse) {
+                if (cmdTextInput.visible)
+                    cmdTextInput.forceActiveFocus()
+
+                mouse.accepted = false
             }
         }
     }

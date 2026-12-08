@@ -27,6 +27,7 @@ class TerminalManager : public IGitController
     Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
     Q_PROPERTY(QString username READ username CONSTANT)
     Q_PROPERTY(QString hostname READ hostname CONSTANT)
+    Q_PROPERTY(QString repositoryState READ repositoryState NOTIFY repositoryStateChanged)
 
 public:
     explicit TerminalManager(QObject *parent = nullptr);
@@ -46,6 +47,34 @@ public:
      * @brief Returns true while a command is running in the current repository's shell.
      */
     bool busy() const;
+
+    /**
+     * @brief Returns the operation the current repository is in the middle of, empty when none.
+     *
+     * Named the way git's own prompt names it: "MERGING", "REBASING 2/5", "CHERRY-PICKING",
+     * "REVERTING", "BISECTING", "AM" or "AM/REBASE", with the step count when git keeps one.
+     * "|CONFLICT" follows while paths are unmerged, or stands alone as "CONFLICT".
+     */
+    QString repositoryState() const;
+
+    /**
+     * @brief Names an operation the application runs itself, which git's files misname.
+     *
+     * The application's interactive rebase applies each commit as a cherry-pick, so on disk it
+     * looks like one; while it runs it is shown as \a state instead.
+     *
+     * @param gitDirectory The git directory of the repository the operation runs in.
+     * @param state        The state to show, e.g. "REBASING 3/7"; empty once it has ended.
+     */
+    Q_INVOKABLE void setApplicationOperation(const QString &gitDirectory, const QString &state);
+
+    /**
+     * @brief Reads the current repository's state again.
+     *
+     * Commands run in the terminal refresh it on their own; call this after an operation run
+     * anywhere else in the application.
+     */
+    Q_INVOKABLE void refreshRepositoryState();
 
     /**
      * @brief Sends a command to the current repository's shell for execution.
@@ -99,6 +128,10 @@ private:
 
     QHash<QString, ShellSession *> m_sessions;
     QString                        m_workingDirectory;
+    QString                        m_gitDirectory;
+    QString                        m_repositoryState;
+    QString                        m_applicationOperationDirectory;
+    QString                        m_applicationOperation;
 
 private slots:
     /**
@@ -142,6 +175,11 @@ signals:
      * @brief Emitted when a command starts or finishes in the current repository's shell.
      */
     void busyChanged();
+
+    /**
+     * @brief Emitted when the current repository's state (see repositoryState()) changes.
+     */
+    void repositoryStateChanged();
 
     /**
      * @brief Emitted when a git state-changing command completes successfully.

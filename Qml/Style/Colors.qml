@@ -518,6 +518,8 @@ QtObject{
     property color terminalAnsiCyan:            "#0E7490"
     property color terminalAnsiWhite:           "#475569"
 
+    property color terminalGitState:            terminalAnsiYellow
+
     // Diff view text
     property color diffText:                    "#161B26"
     property color diffTextStacked:             "#161B26"
