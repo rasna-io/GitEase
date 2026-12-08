@@ -24,8 +24,16 @@ class GitRebase : public IGitController
     Q_OBJECT
     QML_ELEMENT
 
+    //! "3/7" while an interactive rebase runs: the step it is on, out of the plan; empty otherwise.
+    Q_PROPERTY(QString interactiveProgress READ interactiveProgress NOTIFY interactiveProgressChanged FINAL)
+    //! Git directory of the repository the running interactive rebase belongs to.
+    Q_PROPERTY(QString interactiveGitDirectory READ interactiveGitDirectory NOTIFY interactiveProgressChanged FINAL)
+
 public:
     explicit GitRebase(QObject* parent = nullptr);
+
+    QString interactiveProgress() const;
+    QString interactiveGitDirectory() const;
 
     /**
      * @brief Rebase a branch (or the current branch) onto an upstream.
@@ -232,6 +240,7 @@ private:
 
     QVariantList    m_interactivePlan;                  ///< Full plan as received from the UI.
     bool            m_interactiveInProgress = false;    ///< True while an interactive rebase is active.
+    QString         m_interactiveGitDirectory;          ///< Git directory of the repository being rebased.
     QString         m_interactiveOnto;                  ///< --onto reference (empty if not used).
     QString         m_interactiveUpstream;              ///< Upstream reference.
     QString         m_interactiveBranch;                ///< Branch being rebased (empty = HEAD).
@@ -312,4 +321,8 @@ signals:
      */
     void rebaseQuit();
 
+    /**
+     * @brief Emitted when an interactive rebase starts, moves to its next step or ends.
+     */
+    void interactiveProgressChanged();
 };

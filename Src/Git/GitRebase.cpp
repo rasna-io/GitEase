@@ -28,6 +28,21 @@ GitRebase::GitRebase(QObject* parent)
 {
 }
 
+QString GitRebase::interactiveProgress() const
+{
+    if (!m_interactiveInProgress || m_interactivePlan.isEmpty())
+        return QString();
+
+    // The plan index moves past the last entry just before the rebase finishes
+    const int total = m_interactivePlan.size();
+    return QString("%1/%2").arg(qMin(m_currentPlanIndex + 1, total)).arg(total);
+}
+
+QString GitRebase::interactiveGitDirectory() const
+{
+    return m_interactiveGitDirectory;
+}
+
 GitResult GitRebase::rebase(const QString& upstream, const QString& branch)
 {
     return rebaseOnto(QString(), upstream, branch);
@@ -1048,6 +1063,7 @@ GitResult GitRebase::startInteractiveRebase(const QString& onto,
 
     // Kick off processing
     m_interactiveInProgress = true;
+    m_interactiveGitDirectory = QString::fromUtf8(git_repository_path(activeRepo()));
     m_currentPlanIndex = 0;
     QTimer::singleShot(0, this, &GitRebase::processNextOperation);
 
@@ -1058,6 +1074,9 @@ void GitRebase::processNextOperation()
 {
     if (!m_interactiveInProgress)
         return;
+
+    // Every step of the plan, the first included, passes through here
+    emit interactiveProgressChanged();
 
     // If we've processed everything, finish the rebase
     if (m_currentPlanIndex >= m_interactivePlan.size()) {
@@ -1447,9 +1466,12 @@ void GitRebase::cleanupInteractiveState()
     m_interactivePlan.clear();
     m_currentPlanIndex = 0;
     m_currentOpHash.clear();
+    m_interactiveGitDirectory.clear();
 
     if (m_defaultSignature) {
         git_signature_free(m_defaultSignature);
         m_defaultSignature = nullptr;
     }
+
+    emit interactiveProgressChanged();
 }
