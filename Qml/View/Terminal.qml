@@ -24,13 +24,60 @@ DetachablePanel {
         property string    draft:         ""
     }
 
+    component PromptLabel: Row {
+        property string gitState: ""
+
+        Text {
+            text: root.prompt
+            color: Style.colors.terminalUserAndHost
+            font.family: Style.fontTypes.jetBrainsMono
+            font.pixelSize: root.fontSize
+            font.bold: true
+        }
+
+        Text {
+            text: root.currentPath
+            color: Style.colors.terminalWorkDir
+            font.family: Style.fontTypes.jetBrainsMono
+            font.pixelSize: root.fontSize
+            font.bold: true
+        }
+
+        Text {
+            readonly property bool   conflict:  parent.gitState === "CONFLICT" || parent.gitState.endsWith("|CONFLICT")
+            readonly property string operation: conflict ? parent.gitState.replace(/\|?CONFLICT$/, "")
+                                                         : parent.gitState
+
+            visible: parent.gitState !== ""
+            textFormat: Text.StyledText
+            text: "&nbsp;(" + operation
+                  + (conflict ? (operation !== "" ? "|" : "")
+                                + "<font color=\"" + Style.colors.terminalAnsiRed + "\">CONFLICT</font>"
+                              : "")
+                  + ")"
+            color: Style.colors.terminalGitState
+            font.family: Style.fontTypes.jetBrainsMono
+            font.pixelSize: root.fontSize
+            font.bold: true
+        }
+
+        Text {
+            text: "$ "
+            color: Style.colors.terminalWorkDir
+            font.family: Style.fontTypes.jetBrainsMono
+            font.pixelSize: root.fontSize
+            font.bold: true
+        }
+    }
+
     /* Property Declarations
      * ****************************************************************************************/
     property var                sessions: ({})
     property TerminalSession    activeSession: null
     property int                fontSize: 13
     property TerminalController terminalController: null
-    property string             currentPath: terminalController.workingDirectory + "$ "
+    property string             currentPath: root.terminalController?.workingDirectory ?? ""
+    property string             gitState: root.terminalController?.repositoryState ?? ""
     property string             prompt: terminalController ? terminalController.username + "@" + terminalController.hostname + ":"
                                 : "user@host:~$ "
     property bool               commandRunning: root.terminalController?.busy ?? false
@@ -149,27 +196,14 @@ DetachablePanel {
 
                         property var rowSegments: model.segments
                         property var rowText: model.text
+                        property var rowGitState: model.gitState
 
                         // Row showing the entered command, not visible for the outputs of the command
                         Row {
                             visible: rowSegments.count === 0
 
-                            Text {
-                                width: implicitWidth
-                                text: root.prompt
-                                color: Style.colors.terminalUserAndHost
-                                font.family: Style.fontTypes.jetBrainsMono
-                                font.pixelSize: root.fontSize
-                                font.bold: true
-                            }
-
-                            Text {
-                                width: implicitWidth
-                                text: root.currentPath
-                                color: Style.colors.terminalWorkDir
-                                font.family: Style.fontTypes.jetBrainsMono
-                                font.pixelSize: root.fontSize
-                                font.bold: true
+                            PromptLabel {
+                                gitState: rowGitState ?? ""
                             }
 
                             TextEdit {
@@ -203,22 +237,9 @@ DetachablePanel {
                     width: contentColumn.width
                     spacing: 0
 
-                    Text {
+                    PromptLabel {
                         id: promptLabel
-                        text: root.prompt
-                        color: Style.colors.terminalUserAndHost
-                        font.family: Style.fontTypes.jetBrainsMono
-                        font.pixelSize: root.fontSize
-                        font.bold: true
-                        visible: !root.commandRunning
-                    }
-
-                    Text {
-                        text: root.currentPath
-                        color: Style.colors.terminalWorkDir
-                        font.family: Style.fontTypes.jetBrainsMono
-                        font.pixelSize: root.fontSize
-                        font.bold: true
+                        gitState: root.gitState
                         visible: !root.commandRunning
                     }
 
@@ -278,7 +299,8 @@ DetachablePanel {
 
                             session.output.append({
                                 segments: [],
-                                text: cmdTextInput.text
+                                text: cmdTextInput.text,
+                                gitState: root.gitState
                             })
 
                             root.terminalController.sendCommand(text)
@@ -312,6 +334,16 @@ DetachablePanel {
                             cmdTextInput.text = session.history.get(session.history.count - 1 - session.historyCursor).text
                         }
                     }
+                }
+            }
+        }
+        Item {
+            anchors.fill: parent
+
+            TapHandler {
+                onTapped: function(eventPoint, button) {
+                    if (tapCount === 1 && cmdTextInput.visible)
+                        cmdTextInput.forceActiveFocus()
                 }
             }
         }
