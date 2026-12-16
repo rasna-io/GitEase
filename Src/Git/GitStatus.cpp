@@ -378,6 +378,24 @@ GitResult GitStatus::status(bool withLineStats)
     return GitResult(true, QVariant::fromValue(fileInfos));
 }
 
+bool GitStatus::hasUncommittedChanges()
+{
+    if (!m_currentRepo || !activeRepo())
+        return false;
+
+    // No flags: untracked and ignored files are left out
+    git_status_options opts = GIT_STATUS_OPTIONS_INIT;
+    opts.show = GIT_STATUS_SHOW_INDEX_AND_WORKDIR;
+
+    git_status_list *statusList = nullptr;
+    if (git_status_list_new(&statusList, activeRepo(), &opts) != GIT_OK || !statusList)
+        return false;
+
+    const bool dirty = git_status_list_entrycount(statusList) > 0;
+    git_status_list_free(statusList);
+    return dirty;
+}
+
 QString GitStatus::getHeadHash()
 {
     if (!m_currentRepo || !activeRepo())
