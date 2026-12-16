@@ -55,6 +55,10 @@ IWindow {
         deletions:   file.deletionsCount || 0
     }))
 
+    /* Signals
+     * ****************************************************************************************/
+    signal stashCreated()
+
     /* Object Properties
      * ****************************************************************************************/
     width: 800
@@ -244,6 +248,7 @@ IWindow {
             return
 
         if (result.success) {
+            root.stashCreated()
             root.closePopUp()
             return
         }

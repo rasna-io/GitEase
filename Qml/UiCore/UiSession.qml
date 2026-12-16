@@ -1,6 +1,7 @@
 import QtQuick
 
 import GitEase
+import GitEase_Style
 
 import "../Core/Controllers"
 /*! ***********************************************************************************************
@@ -15,6 +16,19 @@ QtObject {
     property AppModel             appModel:             AppModel {}
 
     property GitStateNotifier     gitStateNotifier:     GitStateNotifier {}
+
+    property Binding              repositoryColorBinding: Binding {
+        target:   Style
+        property: "repositoryColor"
+        value: {
+            let repo = root.appModel.currentRepository
+            if (!repo)
+                return "transparent"
+            return root.repositoryController.isValidRepoColor(repo.color)
+                    ? repo.color
+                    : root.repositoryController.repoColor(repo.path)
+        }
+    }
 
     property IdentityGuard        identityGuard:        IdentityGuard {
         userProfileController: root.userProfileController

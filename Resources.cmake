@@ -79,6 +79,7 @@ set(RESOURCES_COMPONENTS
     Qml/View/Components/Base/EmptyStateView.qml                # Items Empty State View
     Qml/View/Components/Base/DetachedPanelPlaceholder.qml      # Stand-in for a panel shown in its own window
     Qml/View/Components/Base/BusyWaiter.qml                    # Items Busy Wait State View
+    Qml/View/Components/Base/LogoMark.qml                      # Animated GitEase logo mark (BusyWaiter)
     Qml/View/Components/Base/SkeletonBone.qml                  # Shimmer bone for skeleton loaders
     Qml/View/Components/Base/PluginCardSkeleton.qml            # Plugin card skeleton placeholder
     Qml/View/Components/Base/PluginsSkeletonView.qml           # Plugins marketplace skeleton grid
@@ -278,6 +279,7 @@ set(RESOURCES_UICORE
     Qml/UiCore/UiSession.qml                    # Main UI session manager
     Qml/UiCore/UiSessionPopups.qml              # Popup management for UI session
     Qml/UiCore/RemoteOperationsSession.qml      # Control Fetch/Push/Pull actions
+    Qml/UiCore/ExplorerStashSession.qml         # Explorer's stash items, without the main window
 )
 
 # Define Popups Resources
@@ -305,6 +307,8 @@ set(RESOURCES_POPUPS
     Qml/View/Popups/MergeMethodPopup.qml
     Qml/View/Popups/CommitAmendPopup.qml
     Qml/View/Popups/ConfirmCommandDialog.qml
+    Qml/View/Popups/CommandResultWindow.qml         # ConfirmCommandDialog in a window of its own, to report a result
+    Qml/View/Popups/StashListWindow.qml             # The Stashes dock in a window (Explorer's "Stash List...")
     Qml/View/Popups/IdentityPromptPopup.qml         # "Who is making this commit?" when git has no name and email
     Qml/View/Popups/UseAsDefaultDialog.qml          # "Use as default" when the repository has its own user
     Qml/View/Popups/RemoteTargetPopup.qml           # Choose the remote for push/pull/tag when the upstream does not say
