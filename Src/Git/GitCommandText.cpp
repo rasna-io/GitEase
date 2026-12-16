@@ -51,6 +51,12 @@ QString GitCommandText::checkoutCommit(const QString &commitHash)
     return QString("git checkout --detach %1").arg(quote(commitHash));
 }
 
+QString GitCommandText::checkoutTag(const QString &tagName)
+{
+    // "tags/" keeps git from picking a branch of the same name
+    return QString("git checkout --detach %1").arg(quote("tags/" + tagName));
+}
+
 QString GitCommandText::createTag(const QString &name, const QString &message, bool force)
 {
     QString command = "git tag";

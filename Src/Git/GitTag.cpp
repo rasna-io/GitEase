@@ -130,6 +130,60 @@ GitResult GitTag::pushDeleteTag(const QString &remote, const QString &name, cons
     return GitResult(true, remote);
 }
 
+GitResult GitTag::checkout(const QString &tagName)
+{
+    if (!m_currentRepo || !activeRepo())
+        return GitResult(false, QVariant(), "Repository not open");
+
+    git_reference *tagRef = nullptr;
+    const QByteArray refName = QString("refs/tags/%1").arg(tagName).toUtf8();
+    if (git_reference_lookup(&tagRef, activeRepo(), refName.constData()) != GIT_OK)
+        return GitResult(false, QVariant(), QString("Tag '%1' not found.").arg(tagName));
+
+    git_object *targetCommit = nullptr;
+    if (git_reference_peel(&targetCommit, tagRef, GIT_OBJECT_COMMIT) != GIT_OK) {
+        git_reference_free(tagRef);
+        return GitResult(false, QVariant(), QString("Tag '%1' does not point at a commit.").arg(tagName));
+    }
+
+    git_checkout_options opts = GIT_CHECKOUT_OPTIONS_INIT;
+    opts.checkout_strategy = GIT_CHECKOUT_SAFE | GIT_CHECKOUT_RECREATE_MISSING;
+
+    int error = git_checkout_tree(activeRepo(), targetCommit, &opts);
+    if (error != GIT_OK) {
+        const git_error *lastError = git_error_last();
+        const QString reason = lastError ? QString::fromUtf8(lastError->message) : QString();
+
+        git_object_free(targetCommit);
+        git_reference_free(tagRef);
+
+        if (error == GIT_ECONFLICT)
+            return GitResult(false, QVariant(),
+                             QString("Local changes would be overwritten by checking out tag '%1'. "
+                                     "Commit or stash them first.").arg(tagName));
+
+        return GitResult(false, QVariant(),
+                         QString("Failed to checkout tag '%1': %2").arg(tagName, reason));
+    }
+
+    // Detach HEAD through the tag's ref, so the reflog records "moving to <tag>" like git does
+    git_annotated_commit *annotated = nullptr;
+    error = git_annotated_commit_from_ref(&annotated, activeRepo(), tagRef);
+    if (error == GIT_OK)
+        error = git_repository_set_head_detached_from_annotated(activeRepo(), annotated);
+
+    git_annotated_commit_free(annotated);
+    git_object_free(targetCommit);
+    git_reference_free(tagRef);
+
+    if (error != GIT_OK)
+        return GitResult(false, QVariant(), QString("Failed to detach HEAD at tag '%1'.").arg(tagName));
+
+    emitGitCommand(GitCommandText::checkoutTag(tagName));
+
+    return GitResult(true, QVariant(), QString("Checked out tag '%1'").arg(tagName));
+}
+
 GitResult GitTag::uploadTagRefspec(const QString &remoteName, const QString &refspec, const QString &token)
 {
     if (!m_currentRepo || !activeRepo())
