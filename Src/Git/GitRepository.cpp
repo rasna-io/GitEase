@@ -23,30 +23,40 @@ GitResult GitRepository::init(const QString &path)
         return GitResult(false, QVariant(), "Path cannot be empty");
     }
 
-    // Check if directory exists
+    // Convert path to UTF-8 for libgit2
+    const QByteArray pathUtf8 = path.toUtf8();
+
     QDir dir(path);
     if (dir.exists())
     {
-        return GitResult(false, QVariant(), "Directory already exists");
+        git_repository *existing = nullptr;
+        if (git_repository_open_ext(&existing, pathUtf8.constData(),
+                                    GIT_REPOSITORY_OPEN_NO_SEARCH, nullptr) == 0)
+        {
+            git_repository_free(existing);
+            return GitResult(false, QVariant(), "Already a Git repository");
+        }
     }
-
-    // Check if repository is already open
-    if (m_currentRepo)
+    else if (!dir.mkpath("."))
     {
-        return GitResult(false, QVariant(), "Repository already open");
+        return GitResult(false, QVariant(), "Can't create the folder");
     }
-
-    // Convert path to UTF-8 for libgit2
-    QByteArray pathUtf8 = path.toUtf8();
 
     // Initialize repository
-    int result = git_repository_init(&m_currentRepo->repo, pathUtf8.constData(), 0);
+    git_repository *created = nullptr;
+    if (git_repository_init(&created, pathUtf8.constData(), 0) != 0)
+    {
+        const git_error *error = git_error_last();
+        return GitResult(false, QVariant(),
+                         error && error->message ? QString::fromUtf8(error->message)
+                                                 : QStringLiteral("Failed to initialize repository"));
+    }
+    git_repository_free(created);
 
-    if (result != 0)
-        return GitResult(false, QVariant(), "Failed to initialize repository");
+    GitResult opened = open(path);
+    if (!opened.success())
+        return opened;
 
-    // Store path and emit signal
-    m_currentRepoPath = path;
     emitGitCommand(GitCommandText::init(path));
 
     return GitResult(true, path);

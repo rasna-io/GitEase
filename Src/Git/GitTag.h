@@ -65,6 +65,16 @@ public:
     */
     Q_INVOKABLE GitResult pushDeleteTag(const QString &remote, const QString &name, const QString &token);
 
+    /**
+     * @brief Checks out the commit a tag points at, leaving HEAD detached (`git checkout <tag>`).
+     *
+     * Annotated tags are peeled to their commit. Uncommitted changes that don't touch the files
+     * the checkout rewrites are carried over; if any would be overwritten, nothing changes.
+     * @param tagName The name of the tag to check out
+     * @return GitResult indicating success or failure
+     */
+    Q_INVOKABLE GitResult checkout(const QString &tagName);
+
 signals:
     /**
      * @brief Notifies the UI (Graph/Utility Card) that tags have changed.

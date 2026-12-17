@@ -139,6 +139,7 @@ Rectangle {
             spacing: 6
 
             BusyWaiter {
+                accentColor: cardButton.primary ? Style.colors.onAccentText : Style.colors.accent
                 compact: true
                 visible: cardButton.loading
                 running: cardButton.loading

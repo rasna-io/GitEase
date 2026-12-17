@@ -18,6 +18,7 @@ UtilitiesCard {
     property NotificationController notificationController: null
     property var                    tagListModel:           []
     property GuideController        guideController:        null
+    property StatusController       statusController:       null
 
     property RemoteOperationsSession remoteOperationsSession: null
 
@@ -40,7 +41,9 @@ UtilitiesCard {
         id: confirmTagDialog
 
         onConfirmed: (context) => {
-            if (context.action === "remote")
+            if (context.action === "checkout")
+                root.performCheckoutTag(context.tag)
+            else if (context.action === "remote")
                 root.performDeleteTagRemote(context.tag, context.remote)
             else
                 root.performDeleteTagLocal(context.tag)
@@ -125,6 +128,37 @@ UtilitiesCard {
         })
     }
 
+    function checkoutTag(tag) {
+        if (!root.tagController)
+            return
+
+        if (root.statusController && root.statusController.hasUncommittedChanges()) {
+            confirmTagDialog.ask("Checkout Tag",
+                                 "You have uncommitted changes. Checking out '" + tag.name + "' carries them over, "
+                                 + "unless one would be overwritten; then nothing changes.",
+                                 GitCommandText.checkoutTag(tag.name),
+                                 "Checkout Tag",
+                                 { action: "checkout", tag: tag })
+            return
+        }
+
+        root.performCheckoutTag(tag)
+    }
+
+    function performCheckoutTag(tag) {
+        if (!root.tagController)
+            return
+
+        let res = root.tagController.checkout(tag.name)
+        if (!root.notificationController)
+            return
+
+        if (res.success)
+            root.notificationController.success("Checked out tag '" + tag.name + "' (detached HEAD)", "Checkout", 3000)
+        else
+            root.notificationController.error(res.errorMessage || "Failed to checkout tag", "Checkout Error", 5000)
+    }
+
     function copyTagName(tag) {
         clipboardHelper.text = tag.name
         clipboardHelper.selectAll()
@@ -143,13 +177,8 @@ UtilitiesCard {
 
     function buildTagMenu(tag) {
         return [
-
-            // { text: "Push Tag to Remote", icon: Style.icons.gitBranch, action: function() { root.checkout(tag) } },
-                    // TODO: Task "Checkout Tag"
-                    //       Implement GitTag::checkout(tagName) in TagController.
-                    //       This menu item will switch the working directory to the tag's commit.
-            // { separator: true },
-
+            { text: "Checkout Tag", icon: Style.icons.gitBranch, action: function() { root.checkoutTag(tag) } },
+            { separator: true },
 
             { text: "Push Tag to Remote", icon: Style.icons.upload, action: function() { root.pushTagToRemote(tag) } },
             // { text: "Delete", icon: Style.icons.trash, color: Style.colors.deletededFile, action: function() { root.deleteTagRemote(tag) } },
@@ -189,7 +218,7 @@ UtilitiesCard {
                         targetProvider: function() { return internalListView },
                         icon: Style.icons.tag,
                         title: "Your Tags",
-                        description: "Every tag in the repository is listed here. The first icon pushes the tag to the remote; the second deletes it locally. Right-click a tag for more options, including deleting it from the remote."
+                        description: "Every tag in the repository is listed here. The first icon pushes the tag to the remote; the second deletes it locally. Right-click a tag for more options, such as checking it out or copying its commit hash."
                     },
                     {
                         targetProvider: function() { return addTagBtn },

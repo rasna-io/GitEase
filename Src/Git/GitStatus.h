@@ -226,6 +226,13 @@ public:
 
     Q_INVOKABLE QString getHeadHash();
 
+    /**
+     * @brief Whether a tracked file has staged or unstaged changes; untracked files don't count.
+     *
+     * A quick check for asking before an action that rewrites the working directory.
+     */
+    Q_INVOKABLE bool hasUncommittedChanges();
+
     /// Returns a QVariantList of chunk objects ready for QML
     Q_INVOKABLE GitResult getChunkedDiffView(const QString &filePath, bool staged);
 

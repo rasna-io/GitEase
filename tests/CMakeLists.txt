@@ -169,6 +169,16 @@ target_link_libraries(test_git_bundle PRIVATE
 )
 add_test(NAME test_git_bundle COMMAND test_git_bundle)
 
+add_executable(test_git_tag
+    TestGitTag.cpp
+)
+target_link_libraries(test_git_tag PRIVATE
+    Qt6::Core
+    Qt6::Test
+    gitease_git_backend_test_support
+)
+add_test(NAME test_git_tag COMMAND test_git_tag)
+
 add_executable(test_ssh_key_manager
     TestSshKeyManager.cpp
 )

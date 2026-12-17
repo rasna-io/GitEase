@@ -286,6 +286,7 @@ ColumnLayout {
                 spacing: Style.dp(8)
 
                 BusyWaiter {
+                    accentColor: root.busyAccent
                     compact: true
                     visible: !root.isDone
                     running: root.pluginBusy && !root.isDone

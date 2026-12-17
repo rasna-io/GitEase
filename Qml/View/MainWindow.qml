@@ -61,6 +61,7 @@ Rectangle {
 
             // Simple waiter only — not the marketplace card grid (that belongs on PluginsPage).
             BusyWaiter {
+                accentColor: Style.colors.accent
                 anchors.fill: parent
                 visible: pluginLoader.status === Loader.Loading
                 running: visible
@@ -342,6 +343,14 @@ Rectangle {
 
     /* Children
      * ****************************************************************************************/
+    Connections {
+        target: root.uiSession ? root.uiSession.shellController : null
+
+        function onPageRequested(pageId) {
+            root.switchToPageById(pageId)
+        }
+    }
+
     ColumnLayout {
         anchors.fill: parent
         spacing: 0
