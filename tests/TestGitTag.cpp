@@ -225,6 +225,101 @@ private slots:
         QCOMPARE(headOid(fixture.repo), fixture.secondCommit);
     }
 
+    void checkoutOfRemoteOnlyTagDetachesAtItsCommit()
+    {
+        TaggedRepo fixture;
+        QVERIFY(initTaggedRepo(fixture, true));
+        QCOMPARE(git_tag_delete(fixture.repo, "v1"), GIT_OK);
+
+        Repository wrapper(fixture.repo);
+        GitTag controller;
+        controller.setCurrentRepo(&wrapper);
+
+        QStringList commands;
+        connect(&controller, &IGitController::gitCommandGenerated, this,
+                [&commands](const QString& command) { commands << command; });
+
+        // Without the commit there is nothing to check out
+        QVERIFY(!controller.checkout("v1").success());
+
+        // A commit this repository doesn't have asks for a fetch
+        GitResult missing = controller.checkout("v1", QString(40, 'a'));
+        QVERIFY(!missing.success());
+        QVERIFY(missing.errorMessage().contains("Fetch first"));
+        QCOMPARE(headOid(fixture.repo), fixture.secondCommit);
+
+        GitResult result = controller.checkout("v1", fixture.firstCommit);
+        QVERIFY2(result.success(), qPrintable(result.errorMessage()));
+        QCOMPARE(git_repository_head_detached(fixture.repo), 1);
+        QCOMPARE(headOid(fixture.repo), fixture.firstCommit);
+        QCOMPARE(readTextFile(workdirOf(fixture.repo) + "/a.txt"), QByteArray("1\n"));
+        QCOMPARE(commands, QStringList { "git checkout --detach \"" + fixture.firstCommit + "\"" });
+    }
+
+    void remoteTagsFailsWithoutRepository()
+    {
+        GitTag tag;
+        QVERIFY(!tag.remoteTags("origin").success());
+    }
+
+    void remoteTagsListsTheRemotesTagsWithTheirCommits()
+    {
+        TaggedRepo fixture;
+        QVERIFY(initTaggedRepo(fixture, true));
+
+        // A bare remote with "v1" (annotated, so it also lists "v1^{}") and a lightweight "v2"
+        QTemporaryDir remoteDir;
+        QVERIFY(remoteDir.isValid());
+        git_repository* bare = nullptr;
+        QCOMPARE(git_repository_init(&bare, remoteDir.path().toUtf8().constData(), 1), GIT_OK);
+        git_repository_free(bare);
+
+        git_remote* remote = nullptr;
+        QCOMPARE(git_remote_create(&remote, fixture.repo, "origin", remoteDir.path().toUtf8().constData()), GIT_OK);
+
+        git_oid secondOid;
+        git_object* second = nullptr;
+        git_oid tagOid;
+        QCOMPARE(git_oid_fromstr(&secondOid, fixture.secondCommit.toLatin1().constData()), GIT_OK);
+        QCOMPARE(git_object_lookup(&second, fixture.repo, &secondOid, GIT_OBJECT_COMMIT), GIT_OK);
+        QCOMPARE(git_tag_create_lightweight(&tagOid, fixture.repo, "v2", second, 0), GIT_OK);
+
+        char v1[] = "refs/tags/v1:refs/tags/v1";
+        char v2[] = "refs/tags/v2:refs/tags/v2";
+        char* specs[] = { v1, v2 };
+        git_strarray refspecs = { specs, 2 };
+        const int pushed = git_remote_push(remote, &refspecs, nullptr);
+        git_remote_free(remote);
+        QCOMPARE(pushed, GIT_OK);
+
+        // A tag that was never pushed must not show up
+        const int localOnly = git_tag_create_lightweight(&tagOid, fixture.repo, "local-only", second, 0);
+        git_object_free(second);
+        QCOMPARE(localOnly, GIT_OK);
+
+        Repository wrapper(fixture.repo);
+        GitTag controller;
+        controller.setCurrentRepo(&wrapper);
+
+        QStringList commands;
+        connect(&controller, &IGitController::gitCommandGenerated, this,
+                [&commands](const QString& command) { commands << command; });
+
+        GitResult result = controller.remoteTags("origin");
+        QVERIFY2(result.success(), qPrintable(result.errorMessage()));
+
+        // The annotated "v1" resolves to its commit, not to the tag object
+        const QVariantList tags = result.data().toList();
+        QCOMPARE(tags.size(), 2);
+        QCOMPARE(tags[0].toMap().value("name").toString(),     QString("v1"));
+        QCOMPARE(tags[0].toMap().value("commitId").toString(), fixture.firstCommit);
+        QCOMPARE(tags[1].toMap().value("name").toString(),     QString("v2"));
+        QCOMPARE(tags[1].toMap().value("commitId").toString(), fixture.secondCommit);
+        QCOMPARE(commands, QStringList { "git ls-remote --tags \"origin\"" });
+
+        QVERIFY(!controller.remoteTags("missing").success());
+    }
+
     void uncommittedChangesIgnoreUntrackedFiles()
     {
         TaggedRepo fixture;
