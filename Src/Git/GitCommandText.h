@@ -32,6 +32,7 @@ public:
     Q_INVOKABLE static QString renameBranch(const QString &oldName, const QString &newName);
     Q_INVOKABLE static QString checkoutBranch(const QString &branchName);
     Q_INVOKABLE static QString checkoutCommit(const QString &commitHash);
+    Q_INVOKABLE static QString checkoutTag(const QString &tagName);
 
     /* Tag
      * ****************************************************************************************/
@@ -39,6 +40,7 @@ public:
     Q_INVOKABLE static QString deleteTag(const QString &name);
     Q_INVOKABLE static QString pushTag(const QString &remoteName, const QString &name);
     Q_INVOKABLE static QString pushDeleteTag(const QString &remoteName, const QString &name);
+    Q_INVOKABLE static QString listRemoteTags(const QString &remoteName);
 
     /* Remote
      * ****************************************************************************************/

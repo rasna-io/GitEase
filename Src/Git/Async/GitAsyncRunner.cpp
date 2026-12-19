@@ -56,7 +56,8 @@ GitAsyncRunner::RepoAccessInfo GitAsyncRunner::accessFor(const QString &method, 
         || method == QLatin1String("fetchWithToken")
         || method == QLatin1String("push")
         || method == QLatin1String("pushTag")
-        || method == QLatin1String("pushDeleteTag"))
+        || method == QLatin1String("pushDeleteTag")
+        || method == QLatin1String("remoteTags"))
     {
         info.pool   = &m_network;
         info.lock   = IGitController::networkMutex(lane);

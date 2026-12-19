@@ -405,6 +405,13 @@ IPopup {
                                             isInPopup: true
                                         },
                                         {
+                                            targetProvider: function() { return showExplorerStashResult },
+                                            icon: Style.icons.archive,
+                                            title: "Explorer Stash Results",
+                                            description: "On: after Stash Pop or Stash Apply from the Explorer right-click menu, a window shows what happened, with a button to open the repository in GitEase. Off: a short message is shown instead. A failed pop or apply is always shown. \"Don't show this again\" in that window turns this off.",
+                                            isInPopup: true
+                                        },
+                                        {
                                             targetProvider: function() { return defaultPath },
                                             icon: Style.icons.folder,
                                             title: "Default Path",
@@ -474,6 +481,21 @@ IPopup {
                                     title: "Always Ask Which Remote"
                                     description: "Choose the remote on every fetch, pull and push instead of the defaults"
                                     checked: root.appSettings?.generalSettings?.alwaysAskRemote ?? false
+                                }
+
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 2
+                                    Layout.alignment: Qt.AlignHCenter
+                                    color: Style.colors.primaryBorder
+                                }
+
+                                CheckboxItem {
+                                    id: showExplorerStashResult
+                                    Layout.fillWidth: true
+                                    title: "Explorer Stash Results"
+                                    description: "Show the result of Stash Pop and Stash Apply from the Explorer right-click menu"
+                                    checked: root.appSettings?.generalSettings?.showExplorerStashResult ?? true
                                 }
 
                                 Rectangle {
@@ -1052,6 +1074,7 @@ IPopup {
         root.appSettings.generalSettings.showStashNodes = displayStashNodes.checked
         root.appSettings.generalSettings.autoUpdate = autoUpdate.checked
         root.appSettings.generalSettings.alwaysAskRemote = alwaysAskRemote.checked
+        root.appSettings.generalSettings.showExplorerStashResult = showExplorerStashResult.checked
         root.appSettings.generalSettings.defaultPath = defaultPath.text
         if(theme.cmb.displayText.length > 0) {
             root.appSettings.appearanceSettings.currentTheme = theme.cmb.displayText
@@ -1082,6 +1105,7 @@ IPopup {
         displayStashNodes.checked = root.appSettings?.generalSettings?.showStashNodes
         autoUpdate.checked = root.appSettings?.generalSettings?.autoUpdate ?? true
         alwaysAskRemote.checked = root.appSettings?.generalSettings?.alwaysAskRemote ?? false
+        showExplorerStashResult.checked = root.appSettings?.generalSettings?.showExplorerStashResult ?? true
         defaultPath.text = root.appSettings.generalSettings.defaultPath
 
         // A theme that no longer exists (a deleted custom palette) shows as the default one.

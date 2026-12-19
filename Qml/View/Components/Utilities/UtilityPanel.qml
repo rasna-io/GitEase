@@ -265,6 +265,7 @@ Rectangle {
                     id: tagManagementView
                     filterText: dockFlow.filterText
                     tagController: root.tagController
+                    statusController: root.statusController
                     remoteOperationsSession: root.remoteOperationsSession
                     addTagPopup: root.uiSessionPopups ? root.uiSessionPopups.addTagPopup : null
                     guideController: root.guideController

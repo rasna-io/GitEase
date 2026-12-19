@@ -65,6 +65,29 @@ public:
     */
     Q_INVOKABLE GitResult pushDeleteTag(const QString &remote, const QString &name, const QString &token);
 
+    /**
+     * @brief Checks out the commit a tag points at, leaving HEAD detached (`git checkout <tag>`).
+     *
+     * Annotated tags are peeled to their commit. Uncommitted changes that don't touch the files
+     * the checkout rewrites are carried over; if any would be overwritten, nothing changes.
+     * @param tagName  The name of the tag to check out
+     * @param commitId For a tag that is only on a remote: the commit it points at, checked out
+     *                 as `git checkout --detach <commit>`. Ignored while the tag exists here.
+     * @return GitResult indicating success or failure
+     */
+    Q_INVOKABLE GitResult checkout(const QString &tagName, const QString &commitId = QString());
+
+    /**
+     * @brief Lists the tags a remote has (`git ls-remote --tags <remote>`).
+     *
+     * Connects to the remote, so call it off the GUI thread. An annotated tag's peeled entry
+     * ("v1^{}") gives the commit it points at.
+     * @param remote The remote to ask
+     * @param token  Personal access token, only used for HTTP(S) remotes
+     * @return GitResult with data as a QVariantList of Maps {name, commitId}, sorted by name
+     */
+    Q_INVOKABLE GitResult remoteTags(const QString &remote, const QString &token = QString());
+
 signals:
     /**
      * @brief Notifies the UI (Graph/Utility Card) that tags have changed.
@@ -104,6 +127,13 @@ private:
      * @return GitResult with the libgit2 error message on failure
      */
     GitResult uploadTagRefspec(const QString &remote, const QString &refspec, const QString &token);
+
+    /**
+     * @brief Writes \a commit's tree to the working directory for checkout(), keeping changes
+     *        that don't collide.
+     * @return GitResult with the reason on failure, naming \a tagName
+     */
+    GitResult checkoutTree(git_object *commit, const QString &tagName);
 
 private:
     bool m_pushTagInProgress{false};

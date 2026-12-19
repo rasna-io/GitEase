@@ -46,6 +46,28 @@ Item {
 
     property var    target:                  ({})
 
+    //! Tags on `remoteTagsRemote` as { name, commitId }: listed once per remote and URL, then kept
+    //! current after each tag push or remote delete. Shared by the tag dock and the graph.
+    property var    remoteTags:              []
+    //! False while that list is unknown: no remotes, offline, or a remote that needs a token
+    //! (then checked again after the next successful fetch, with the fetch's token).
+    property bool   remoteTagsKnown:         false
+    //! True while the remote is being asked for its tags: whether a tag is on it isn't known yet.
+    property bool   remoteTagsLoading:       false
+    //! Why the last check of the remote's tags failed, as git said it; empty when it didn't fail.
+    property string remoteTagsError:         ""
+    //! The same in a sentence for people, for the tag dock's info mark.
+    readonly property string remoteTagsProblem: root.describeRemoteTagsError(root.remoteTagsError)
+    //! The remote whose tags are listed: the one a tag push goes to by default.
+    property string remoteTagsRemote:        ""
+    readonly property var remoteTagNames:    root.remoteTags.map(tag => tag.name)
+
+    //! Tags being pushed or deleted from a remote right now: name -> "push" or "delete"
+    property var    tagOperations:           ({})
+
+    property string _remoteTagsKey:          ""
+    property int    _remoteTagsRequest:      0
+
     readonly property var    remotes:    root.target.remotes || []
     readonly property bool   hasRemotes: root.remotes.length > 0
     readonly property string branch:     root.target.branch || ""
@@ -116,6 +138,8 @@ Item {
         target: root.remoteController
 
         function onCurrentRepoChanged() {
+            // Another repository: list its remote's tags again, even when the URL is the same
+            root._remoteTagsKey = ""
             root.refreshTarget()
         }
     }
@@ -173,7 +197,114 @@ Item {
     function refreshTarget() {
         let res = root.remoteController ? root.remoteController.remoteTarget() : null
         root.target = res && res.success ? res.data : ({})
+        root.loadRemoteTags()
         return root.target
+    }
+
+    //! Lists the tags on the default tag remote, only when that remote (or its URL) changed since
+    //! the last time: refreshTarget() runs on every repository change.
+    function loadRemoteTags() {
+        let remote = root.remoteNamed(root.target.pushRemote || root.target.suggestedRemote || "")
+        let key = remote ? remote.name + "\n" + remote.url : ""
+
+        if (key === root._remoteTagsKey || !root.tagController)
+            return
+
+        root._remoteTagsKey   = key
+        root.remoteTagsRemote = remote ? remote.name : ""
+        root.remoteTags       = []
+        root.remoteTagsKnown  = false
+        root.remoteTagsError  = ""
+
+        let request = ++root._remoteTagsRequest
+        root.remoteTagsLoading = !!remote
+        if (!remote)
+            return
+
+        // Later, not now: on a repository switch the remote controller gets the new repository
+        // before the tag controller does, and a call queued in between would go stale.
+        // No token: a token prompt every time a repository opens would be worse than not knowing.
+        Qt.callLater(root._listRemoteTags, request, remote.name, "", 0)
+    }
+
+    //! Checks the remote's tags again after \a remoteName was fetched, when the last check
+    //! failed: a remote that wants a token is listed with the one the fetch was given.
+    function recheckRemoteTags(remoteName, token) {
+        if (remoteName !== root.remoteTagsRemote || root.remoteTagsKnown || root.remoteTagsLoading)
+            return
+
+        root.remoteTagsError   = ""
+        root.remoteTagsLoading = true
+        root._listRemoteTags(++root._remoteTagsRequest, remoteName, token || "", 0)
+    }
+
+    function _listRemoteTags(request, remoteName, token, attempt) {
+        if (request !== root._remoteTagsRequest || !root.tagController)
+            return
+
+        AsyncGit.call(root.tagController, "remoteTags", [remoteName, token],
+            function(result) {
+                if (request !== root._remoteTagsRequest)
+                    return
+
+                root.remoteTagsLoading = false
+                if (!result || !result.success) {
+                    root.remoteTagsError = (result && result.errorMessage) || "Unknown error"
+                    return
+                }
+
+                root.remoteTags      = Array.from(result.data || [])
+                root.remoteTagsKnown = true
+            },
+            function(error) {
+                if (request !== root._remoteTagsRequest)
+                    return
+
+                // Dropped because the repository changed meanwhile: ask the new one
+                if (error === AsyncGit.STALE && attempt < 3) {
+                    Qt.callLater(root._listRemoteTags, request, remoteName, token, attempt + 1)
+                    return
+                }
+
+                root.remoteTagsLoading = false
+                root.remoteTagsError   = error || "Unknown error"
+                if (error === AsyncGit.STALE)
+                    root._remoteTagsKey = ""
+            })
+    }
+
+    //! Why the remote's tags couldn't be listed, in a sentence; empty for no error.
+    function describeRemoteTagsError(message) {
+        if (!message)
+            return ""
+
+        let remote = root.remoteTagsRemote || "The remote"
+        let text = message.toLowerCase()
+
+        if (/publickey|ssh|private key|known_hosts|host key/.test(text))
+            return remote + " uses SSH, and no SSH key it accepts was found."
+        if (/auth|credential|401|403|token|password|permission|no callback/.test(text))
+            return remote + " needs you to sign in, and this check runs without asking for a token."
+        if (/resolve|timed out|timeout|connect|network|unreachable|no such host|proxy|ssl|certificate/.test(text))
+            return remote + " couldn't be reached: you may be offline, or the server didn't answer."
+        if (/not found|404|does not appear|no url/.test(text))
+            return remote + "'s address doesn't lead to a repository."
+        return "Asking " + remote + " for its tags failed."
+    }
+
+    //! Keeps remoteTags current after a push or remote delete, without asking the remote again.
+    function rememberRemoteTag(remote, tagName, onRemote) {
+        if (remote !== root.remoteTagsRemote || !root.remoteTagsKnown)
+            return
+
+        let tags = root.remoteTags.filter(tag => tag.name !== tagName)
+        if (onRemote) {
+            let local = root.tagController ? root.tagController.list() : null
+            let pushed = local && local.success ? (local.data || []).find(tag => tag.name === tagName) : null
+            tags = tags.concat([{ name: tagName, commitId: pushed ? pushed.commitId : "" }])
+                       .sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0)
+        }
+        root.remoteTags = tags
     }
 
     function pushTooltipFor(force) {
@@ -487,7 +618,11 @@ Item {
     function startFetch(remoteName) {
         root.activeFetchRemotes = root.activeFetchRemotes.concat([remoteName])
         AsyncGit.call(root.remoteController, "fetch", [remoteName],
-            function(result) { root.handleFetchResult(remoteName, result) },
+            function(result) {
+                if (result && result.success)
+                    root.recheckRemoteTags(remoteName, "")
+                root.handleFetchResult(remoteName, result)
+            },
             function(error) { root.handleFetchResult(remoteName, { success: false, errorMessage: error, stale: error === AsyncGit.STALE }) }
         )
     }
@@ -495,7 +630,11 @@ Item {
     function startFetchWithToken(remoteName, token) {
         root.activeFetchRemotes = root.activeFetchRemotes.concat([remoteName])
         AsyncGit.call(root.remoteController, "fetchWithToken", [remoteName, token],
-            function(result) { root.handleFetchResult(remoteName, result) },
+            function(result) {
+                if (result && result.success)
+                    root.recheckRemoteTags(remoteName, token)
+                root.handleFetchResult(remoteName, result)
+            },
             function(error) { root.handleFetchResult(remoteName, { success: false, errorMessage: error, stale: error === AsyncGit.STALE }) }
         )
     }
@@ -858,16 +997,32 @@ Item {
 
     function runTagOperation(method, remote, tagName, onFinished, host) {
         root.withCredentials("push", remote, true, host, function(token) {
+            root.setTagOperation(tagName, method === "pushTag" ? "push" : "delete")
+
             AsyncGit.call(root.tagController, method, [remote, tagName, token],
                 function(result) {
+                    root.setTagOperation(tagName, "")
+                    if (result && result.success)
+                        root.rememberRemoteTag(remote, tagName, method === "pushTag")
                     if (onFinished)
                         onFinished(result, remote)
                 },
                 function(error) {
+                    root.setTagOperation(tagName, "")
                     if (onFinished)
                         onFinished({ success: false, errorMessage: error, stale: error === AsyncGit.STALE }, remote)
                 }
             )
         })
+    }
+
+    //! Marks \a tagName as being pushed or deleted ("push" / "delete"), or done ("").
+    function setTagOperation(tagName, operation) {
+        let operations = Object.assign({}, root.tagOperations)
+        if (operation)
+            operations[tagName] = operation
+        else
+            delete operations[tagName]
+        root.tagOperations = operations
     }
 }

@@ -51,6 +51,12 @@ QString GitCommandText::checkoutCommit(const QString &commitHash)
     return QString("git checkout --detach %1").arg(quote(commitHash));
 }
 
+QString GitCommandText::checkoutTag(const QString &tagName)
+{
+    // "tags/" keeps git from picking a branch of the same name
+    return QString("git checkout --detach %1").arg(quote("tags/" + tagName));
+}
+
 QString GitCommandText::createTag(const QString &name, const QString &message, bool force)
 {
     QString command = "git tag";
@@ -79,6 +85,11 @@ QString GitCommandText::pushTag(const QString &remoteName, const QString &name)
 QString GitCommandText::pushDeleteTag(const QString &remoteName, const QString &name)
 {
     return QString("git push %1 --delete %2").arg(quote(remoteName), quote(name));
+}
+
+QString GitCommandText::listRemoteTags(const QString &remoteName)
+{
+    return QString("git ls-remote --tags %1").arg(quote(remoteName));
 }
 
 QString GitCommandText::addRemote(const QString &name, const QString &url)

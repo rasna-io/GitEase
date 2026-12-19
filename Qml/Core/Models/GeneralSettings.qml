@@ -23,6 +23,9 @@ QtObject {
 
     property                bool              alwaysAskRemote:      false
 
+    //! Show the result of Explorer's "Stash Pop" / "Stash Apply" (failures are always shown)
+    property                bool              showExplorerStashResult: true
+
     /* Functions
      * ****************************************************************************************/
     function serialize() {
@@ -33,7 +36,8 @@ QtObject {
             autoUpdate: root.autoUpdate,
             chunkContextLines: root.chunkContextLines,
             chunkExpandLines: root.chunkExpandLines,
-            alwaysAskRemote: root.alwaysAskRemote
+            alwaysAskRemote: root.alwaysAskRemote,
+            showExplorerStashResult: root.showExplorerStashResult
         }
 
         return data;
@@ -47,6 +51,7 @@ QtObject {
         root.chunkContextLines = data.chunkContextLines ?? 0
         root.chunkExpandLines = data.chunkExpandLines ?? 10
         root.alwaysAskRemote = data.alwaysAskRemote ?? false
+        root.showExplorerStashResult = data.showExplorerStashResult ?? true
     }
 }
 

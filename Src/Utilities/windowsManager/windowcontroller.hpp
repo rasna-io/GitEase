@@ -64,6 +64,29 @@ public:
             m_window->close();
     }
 
+    Q_INVOKABLE void activate() {
+        if (!m_window)
+            return;
+
+        if (!m_window->isVisible())
+            m_window->show();
+
+        #ifdef Q_OS_WIN
+            HWND hwnd = reinterpret_cast<HWND>(m_window->winId());
+            if (hwnd && IsIconic(hwnd))
+            ShowWindow(hwnd, SW_RESTORE);
+
+            m_window->raise();
+            m_window->requestActivate();
+            if (hwnd)
+                SetForegroundWindow(hwnd);
+        #else
+            m_window->setWindowStates(m_window->windowStates() & ~Qt::WindowMinimized);
+            m_window->raise();
+            m_window->requestActivate();
+        #endif
+    }
+
     // Drag the window natively (preserves snap & shake)
     Q_INVOKABLE void startSystemMove() {
         if (m_window)
