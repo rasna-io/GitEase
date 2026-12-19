@@ -4,6 +4,8 @@
 #include "GitRepository.h"
 #include "Auth/GitHttpsAuth.h"
 
+#include <QMap>
+
 #include <algorithm>
 
 GitTag::GitTag(QObject *parent)
@@ -130,15 +132,36 @@ GitResult GitTag::pushDeleteTag(const QString &remote, const QString &name, cons
     return GitResult(true, remote);
 }
 
-GitResult GitTag::checkout(const QString &tagName)
+GitResult GitTag::checkout(const QString &tagName, const QString &commitId)
 {
     if (!m_currentRepo || !activeRepo())
         return GitResult(false, QVariant(), "Repository not open");
 
     git_reference *tagRef = nullptr;
     const QByteArray refName = QString("refs/tags/%1").arg(tagName).toUtf8();
-    if (git_reference_lookup(&tagRef, activeRepo(), refName.constData()) != GIT_OK)
-        return GitResult(false, QVariant(), QString("Tag '%1' not found.").arg(tagName));
+    if (git_reference_lookup(&tagRef, activeRepo(), refName.constData()) != GIT_OK) {
+        if (commitId.isEmpty())
+            return GitResult(false, QVariant(), QString("Tag '%1' not found.").arg(tagName));
+
+        // Only on a remote: detach at the commit it points at, which a fetch brought here
+        git_oid oid;
+        git_object *commit = nullptr;
+        if (git_oid_fromstr(&oid, commitId.toUtf8().constData()) != GIT_OK
+            || git_object_lookup(&commit, activeRepo(), &oid, GIT_OBJECT_COMMIT) != GIT_OK)
+            return GitResult(false, QVariant(),
+                             QString("The commit of tag '%1' isn't in this repository yet. Fetch first.").arg(tagName));
+
+        GitResult tree = checkoutTree(commit, tagName);
+        git_object_free(commit);
+        if (!tree.success())
+            return tree;
+
+        if (git_repository_set_head_detached(activeRepo(), &oid) != GIT_OK)
+            return GitResult(false, QVariant(), QString("Failed to detach HEAD at tag '%1'.").arg(tagName));
+
+        emitGitCommand(GitCommandText::checkoutCommit(commitId));
+        return GitResult(true, QVariant(), QString("Checked out tag '%1'").arg(tagName));
+    }
 
     git_object *targetCommit = nullptr;
     if (git_reference_peel(&targetCommit, tagRef, GIT_OBJECT_COMMIT) != GIT_OK) {
@@ -146,29 +169,16 @@ GitResult GitTag::checkout(const QString &tagName)
         return GitResult(false, QVariant(), QString("Tag '%1' does not point at a commit.").arg(tagName));
     }
 
-    git_checkout_options opts = GIT_CHECKOUT_OPTIONS_INIT;
-    opts.checkout_strategy = GIT_CHECKOUT_SAFE | GIT_CHECKOUT_RECREATE_MISSING;
-
-    int error = git_checkout_tree(activeRepo(), targetCommit, &opts);
-    if (error != GIT_OK) {
-        const git_error *lastError = git_error_last();
-        const QString reason = lastError ? QString::fromUtf8(lastError->message) : QString();
-
+    GitResult tree = checkoutTree(targetCommit, tagName);
+    if (!tree.success()) {
         git_object_free(targetCommit);
         git_reference_free(tagRef);
-
-        if (error == GIT_ECONFLICT)
-            return GitResult(false, QVariant(),
-                             QString("Local changes would be overwritten by checking out tag '%1'. "
-                                     "Commit or stash them first.").arg(tagName));
-
-        return GitResult(false, QVariant(),
-                         QString("Failed to checkout tag '%1': %2").arg(tagName, reason));
+        return tree;
     }
 
     // Detach HEAD through the tag's ref, so the reflog records "moving to <tag>" like git does
     git_annotated_commit *annotated = nullptr;
-    error = git_annotated_commit_from_ref(&annotated, activeRepo(), tagRef);
+    int error = git_annotated_commit_from_ref(&annotated, activeRepo(), tagRef);
     if (error == GIT_OK)
         error = git_repository_set_head_detached_from_annotated(activeRepo(), annotated);
 
@@ -182,6 +192,104 @@ GitResult GitTag::checkout(const QString &tagName)
     emitGitCommand(GitCommandText::checkoutTag(tagName));
 
     return GitResult(true, QVariant(), QString("Checked out tag '%1'").arg(tagName));
+}
+
+GitResult GitTag::remoteTags(const QString &remoteName, const QString &token)
+{
+    if (!m_currentRepo || !activeRepo())
+        return GitResult(false, QVariant(), "Repository not open");
+
+    if (remoteName.isEmpty())
+        return GitResult(false, QVariant(), "Remote name cannot be empty");
+
+    QString authError;
+    std::unique_ptr<IGitAuth> auth = GitRemote::authForRemote(activeRepo(), remoteName, token, false, &authError);
+    if (!auth)
+        return GitResult(false, QVariant(), authError);
+
+    git_remote *remote = nullptr;
+    if (git_remote_lookup(&remote, activeRepo(), remoteName.toUtf8().constData()) != 0)
+        return GitResult(false, QVariant(), QString("Remote '%1' not found").arg(remoteName));
+
+    git_fetch_options options;
+    git_fetch_options_init(&options, GIT_FETCH_OPTIONS_VERSION);
+
+    GitRepository::GitPayload payload { this, auth.get() };
+    options.callbacks.payload = &payload;
+    auth->applyFetch(options);
+
+    int error = git_remote_connect(remote, GIT_DIRECTION_FETCH, &options.callbacks, &options.proxy_opts, nullptr);
+
+    const git_remote_head **heads = nullptr;
+    size_t count = 0;
+    if (error == 0)
+        error = git_remote_ls(&heads, &count, remote);
+
+    // name -> commit; a peeled "^{}" entry wins over the tag object's own id
+    QMap<QString, QString> commits;
+    if (error == 0) {
+        const QLatin1String prefix("refs/tags/");
+        const QLatin1String peeled("^{}");
+
+        for (size_t i = 0; i < count; ++i) {
+            QString name = QString::fromUtf8(heads[i]->name);
+            if (!name.startsWith(prefix))
+                continue;
+
+            name.remove(0, prefix.size());
+            const bool isPeeled = name.endsWith(peeled);
+            if (isPeeled)
+                name.chop(peeled.size());
+
+            if (isPeeled || !commits.contains(name)) {
+                char oidStr[GIT_OID_HEXSZ + 1];
+                git_oid_tostr(oidStr, sizeof(oidStr), &heads[i]->oid);
+                commits.insert(name, QString::fromLatin1(oidStr));
+            }
+        }
+    }
+
+    const git_error *lastError = error != 0 ? git_error_last() : nullptr;
+    const QString reason = lastError ? QString::fromUtf8(lastError->message) : QString("Unknown error");
+
+    const QString url = QString::fromUtf8(git_remote_url(remote));
+    git_remote_disconnect(remote);
+    git_remote_free(remote);
+
+    if (error != 0) {
+        const auto *https = dynamic_cast<const GitHttpsAuth *>(auth.get());
+        if (https && https->tokenRejected())
+            return GitResult(false, QVariant(), GitHttpsAuth::rejectedTokenMessage(remoteName, url, false));
+
+        return GitResult(false, QVariant(), reason);
+    }
+
+    QVariantList tags;
+    for (auto it = commits.constBegin(); it != commits.constEnd(); ++it)
+        tags.append(QVariantMap { { "name", it.key() }, { "commitId", it.value() } });
+
+    emitGitCommand(GitCommandText::listRemoteTags(remoteName));
+
+    return GitResult(true, tags);
+}
+
+GitResult GitTag::checkoutTree(git_object *commit, const QString &tagName)
+{
+    git_checkout_options opts = GIT_CHECKOUT_OPTIONS_INIT;
+    opts.checkout_strategy = GIT_CHECKOUT_SAFE | GIT_CHECKOUT_RECREATE_MISSING;
+
+    const int error = git_checkout_tree(activeRepo(), commit, &opts);
+    if (error == GIT_OK)
+        return GitResult(true);
+
+    if (error == GIT_ECONFLICT)
+        return GitResult(false, QVariant(),
+                         QString("Local changes would be overwritten by checking out tag '%1'. "
+                                 "Commit or stash them first.").arg(tagName));
+
+    const git_error *lastError = git_error_last();
+    const QString reason = lastError ? QString::fromUtf8(lastError->message) : QString();
+    return GitResult(false, QVariant(), QString("Failed to checkout tag '%1': %2").arg(tagName, reason));
 }
 
 GitResult GitTag::uploadTagRefspec(const QString &remoteName, const QString &refspec, const QString &token)
