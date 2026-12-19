@@ -574,6 +574,15 @@ DetachablePanel {
     }
 
     Connections {
+        target: root.remoteOperationsSession
+
+        //! Remote tags were listed, pushed or deleted: relabel the commits (recompiles every ref)
+        function onRemoteTagsChanged() {
+            root.refreshStashNodes()
+        }
+    }
+
+    Connections {
         target: root.addTagPopup
         function onTagCreatedSuccessfully() {
             root.selectedCommit = null
@@ -1281,11 +1290,11 @@ DetachablePanel {
             function (tagRes) {
                 if (token !== root.reloadToken) return
                 root.reloadFetchStashes(token, page, branches,
-                                        (tagRes && tagRes.success && tagRes.data) ? tagRes.data : [])
+                                        root.withRemoteOnlyTags((tagRes && tagRes.success && tagRes.data) ? tagRes.data : []))
             },
             function () {
                 if (token !== root.reloadToken) return
-                root.reloadFetchStashes(token, page, branches, [])
+                root.reloadFetchStashes(token, page, branches, root.withRemoteOnlyTags([]))
             })
     }
 
@@ -1457,10 +1466,20 @@ DetachablePanel {
         if (!root.tagController)
             return
         var tagRes = root.tagController.list()
-        if (!tagRes.success || !tagRes.data)
-            return []
+        return root.withRemoteOnlyTags(tagRes.success && tagRes.data ? tagRes.data : [])
+    }
 
-        return tagRes.data
+    //! \a localTags plus the remote's tags that are not here, so a tag deleted only locally keeps
+    //! its label until it is deleted from the remote too.
+    function withRemoteOnlyTags(localTags) {
+        var remoteTags = root.remoteOperationsSession ? root.remoteOperationsSession.remoteTags : []
+        if (!remoteTags.length)
+            return localTags
+
+        var localNames = new Set(localTags.map(function (tag) { return tag.name }))
+        return localTags.concat(remoteTags.filter(function (tag) {
+            return tag.commitId && !localNames.has(tag.name)
+        }))
     }
 
     function getStashes() {
