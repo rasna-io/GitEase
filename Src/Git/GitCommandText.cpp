@@ -87,6 +87,11 @@ QString GitCommandText::pushDeleteTag(const QString &remoteName, const QString &
     return QString("git push %1 --delete %2").arg(quote(remoteName), quote(name));
 }
 
+QString GitCommandText::listRemoteTags(const QString &remoteName)
+{
+    return QString("git ls-remote --tags %1").arg(quote(remoteName));
+}
+
 QString GitCommandText::addRemote(const QString &name, const QString &url)
 {
     return QString("git remote add %1 %2").arg(quote(name), quote(url));

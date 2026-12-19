@@ -40,6 +40,7 @@ public:
     Q_INVOKABLE static QString deleteTag(const QString &name);
     Q_INVOKABLE static QString pushTag(const QString &remoteName, const QString &name);
     Q_INVOKABLE static QString pushDeleteTag(const QString &remoteName, const QString &name);
+    Q_INVOKABLE static QString listRemoteTags(const QString &remoteName);
 
     /* Remote
      * ****************************************************************************************/
